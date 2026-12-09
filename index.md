@@ -1,81 +1,140 @@
 <h1 id="what-is-this-">What is this?</h1>
-<p>Idle slayer Script, Idle Slayer AC, Idle Slayer AutoClicker, Idle Slayer Auto Clicker</p>
+<p><strong>Idle Runner</strong> is a free Idle Slayer script (Idle Slayer AC, Idle Slayer AutoClicker, Idle Slayer Auto Clicker) that plays <a href="https://store.steampowered.com/app/1353300/Idle_Slayer/">Idle Slayer</a> for you: it jumps, shoots, rages, claims rewards and plays the minigames, bonus stages and boss fights.</p>
+
+> Works only with the **Steam version** of the game on **Windows**.
+
+# What can it do?
+
+- Jumps, shoots and boosts while you are away
+- Rages during Mega Hordes (optionally only together with a Soul Bonus) and can craft Rage Pills, Souls Compass and (Bi)Dimensional items for them
+- Collects Silver Boxes, claims quests and collects minions
+- Plays Bonus Stage 2 and 3, or skips bonus stages if you prefer
+- Plays the minigames: Chest Hunt (with an optional "Perfect Chest Hunt" strategy), Ascending Heights and Grapple Run
+- Fights the bosses: Victor, Knight and Soul Stone Guardian EX
+- Cycles portals
+- Buys upgrades automatically every few minutes (never Vertical Magnet or Electric Worms)
+- Ascends automatically when the game marks Ascend as **Recommended** (checked every 10 minutes)
+- Shows statistics for everything it did in the **Log** tab
+
+Hover over any option in the Idle Runner window to see what it does.
 
 # How to make it run?
 
-(Works only with the Steam Version on Windows)
-
 You have two options:
 
-1) **Run with _.exe files** (easy):
+1. **Run the .exe** (easy)
 
-   - Go to [Github Releases](https://github.com/Devil4ngle/Idle_Slayer_Script/releases)
-   - Download `Idle Runner_x64.exe` or `Idle Runner_x32.exe` depending on your [System](https://support.microsoft.com/en-us/windows/32-bit-and-64-bit-windows-frequently-asked-questions-c6ca9541-8dce-4d48-0415-94a3faa2e13d).
-   - Run `Idle Runner_x64.exe` / `Idle Runner_x32.exe`
-   
+   - Go to [GitHub Releases](https://github.com/Devil4ngle/Idle_Slayer_Script/releases).
+   - Download `Idle Runner_x64.exe` (64-bit Windows, almost every PC today) or `Idle Runner_x32.exe` ([which one do I need?](https://support.microsoft.com/en-us/windows/32-bit-and-64-bit-windows-frequently-asked-questions-c6ca9541-8dce-4d48-0415-94a3faa2e13d)).
+   - Run it. On Windows 11, right-click it and choose **Run as administrator**.
+
    ![image](https://github.com/Devil4ngle/Idle_Slayer_Script/assets/101042789/a6224058-0f4b-435e-bca0-45730f9b3dd4)
 
+2. **Compile it from the source code** (if you don't want to run a downloaded .exe, or your antivirus blocks it)
 
-2) **Run with source code** (harder):
+   - Download the [source code](https://github.com/Devil4ngle/Idle_Slayer_Script/releases) and **unzip** it.
+   - Download and install both the [AutoIt Full Installation **and** the AutoIt Script Editor](https://www.autoitscript.com/site/autoit/downloads/).
 
-   - If you do not trust the exe files or your antivirus won't let you run it then you can do the following:
-   
-       - Download the [Source Code](https://github.com/Devil4ngle/Idle_Slayer_Script/releases) and ***unzip*** it.
-       
-       -  Download and install [AutoIt Full Installation AND AutoIt Script Editor](https://www.autoitscript.com/site/autoit/downloads/). ( You need to install both )
-      
-          ![image](https://github.com/Devil4ngle/Idle_Slayer_Script/assets/101042789/df50f05b-530e-4777-bfd3-5012adf77baf)
-   
-       - Right-click the file `Idle Runner.au3` and click `Compile with Options`
-   
-          ![image](https://github.com/Devil4ngle/Idle_Slayer_Script/assets/101042789/5dc44eb5-aa9a-435f-82fb-710526cc4795)
-      
-       - In the menu click `Compile Script`.
-      
-   It will generate exe files which should run without issue.
-   
-# Settings
+     ![image](https://github.com/Devil4ngle/Idle_Slayer_Script/assets/101042789/df50f05b-530e-4777-bfd3-5012adf77baf)
 
-- ### Mandatory Settings:
+   - Right-click `Idle Runner.au3` and click **Compile with Options**.
 
-    - Resolution of the game needs to be ***1280x720*** and Windowed.
-      
-    - The game must be in ***English***.
- 
-    - Game needs to be in ***focus***, if not it will only jump.
+     ![image](https://github.com/Devil4ngle/Idle_Slayer_Script/assets/101042789/5dc44eb5-aa9a-435f-82fb-710526cc4795)
 
-      
-- ### Optional Settings:
+   - Click **Compile Script**. This creates the .exe files next to the script.
 
-    - ***Bonus stage 2*** will only be completed check Skip Bonus Stage otherwise.
+# Setup
 
-    - Ascension Upgrade ***Protect***  is needed to complete Bonus Stage 2.
+The script recognises what is happening in the game by looking at the **exact colour of specific pixels**. Everything below makes sure the game looks exactly the way the script expects.
 
-    - Do NOT buy the ***Vertical Magnet***.
+### Windows
 
-    - Disable ***dialogue for Portal*** in setting.
+- **Display scale must be 100%**: *Settings → System → Display → Scale and layout → 100%*. Restart the game after changing it.
+- **Colour profile must be the default sRGB profile**: search Windows for **Colour Management**, open the **Advanced** tab and set **Device profile** to **System default (sRGB IEC61966-2.1)**. Restart the game (or your PC) afterwards. Custom monitor profiles change the colours on screen, which breaks pixel detection (e.g. Chest Hunt gets stuck).
+- On **Windows 11**, run Idle Runner **as administrator**.
 
-    - Enable ***rounded bulk*** in setting.
+### Game settings
 
-    - Enable ***hide locked quest rewards*** in setting.
+- Windowed mode with a resolution of **1280x720**. The **Log** tab tells you if the size is wrong.
+- Language: **English**.
+- Keybinds: **Jump = Up arrow**, **Boost = Right arrow**.
+- Disable the **custom cursor**.
+- Disable the **dialogue for Portals**.
+- Enable **rounded bulk**.
+- Enable **hide locked quest rewards**.
+- Do **not** buy the **Vertical Magnet**.
 
-    - Ascension Upgrade ***Leadership Master*** is needed for claiming minions otherwise it will not claim them.
-  
-    - Use Anna or Roy for Ascending Heights
+### Keep the game in the foreground
 
-- ### For Bossfights only:
+Jumping, shooting and raging are sent straight to the game window, so they keep working while the game is in the background. **Everything that needs to "see" the game** (minigames, bonus stages, boss fights, claiming rewards, buying upgrades, ascending) **only works while the game is visible in the foreground.**
 
-   -  Use Anna or Roy.
+### Requirements per feature
 
-   - Use Bat Long bow or a Multishot Bow.
+| Feature | What you need |
+|---|---|
+| Collecting minions | Ascension upgrade **Leadership Master** (sends all minions and claims all rewards at once) |
+| Bonus Stage 2 | Ascension upgrade **Protect**, and **Hard Mode disabled** |
+| Bonus Stage 3 | Ascension upgrades **Protect** and **Board The Platforms** |
+| Chest Hunt | If you don't have the **Lockpicking 100** divinity, tick **No Lockpicking** in the *Minigames* tab |
+| Ascending Heights, Grapple Run | Anna's **default skin** |
+| Boss fights | Anna's **default skin**, a **Bat Long Bow** or a **multishot bow**, and the boss already beaten in story mode |
 
-   - It only works after you beat him in the story mode
-  
+Only Bonus Stage 2 and 3 are played. Tick **Skip Bonus Stage** if you haven't unlocked them yet.
+
+# Hotkeys
+
+| Key | Action |
+|---|---|
+| `Home` | Pause / resume the script |
+| `Shift + Esc` | Close the script |
+| `Ctrl + Shift + B` | Buy upgrades now |
+| `F2` | Move the game window back to the top-left corner of the screen |
+
+# Troubleshooting
+
+**"AutoIt Error ... Variable must be of type Object" when starting the script**
+Close the script and start it again. Don't start it from the Windows search bar; start it from its file or a shortcut instead.
+
+**The Log tab says the game size is wrong, but it's 1280x720 in the game**
+Set Windows' display scale to 100% (see [Windows](#windows)) and restart the game.
+
+**Chest Hunt gets stuck even though the resolution is correct**
+Set the colour profile to the sRGB system default (see [Windows](#windows)) and restart the game or your PC.
+
+**Chest Hunt skips half of the chests**
+You probably don't have the Lockpicking 100 divinity: tick **No Lockpicking** in the *Minigames* tab.
+
+**Minions aren't collected**
+You need the Ascension upgrade **Leadership Master**.
+
+**Rage doesn't trigger**
+Set the game language to English.
+
+**The script only jumps and doesn't do anything else**
+The game has to be in the foreground for everything except jumping, shooting and raging.
+
+**It still doesn't work**
+Run the script as administrator and restart the game. If that doesn't help, restart your PC.
+
+**What's the best Jump Rate?**
+There is no single best value. Many players find a lower jump rate works better, so try a few values.
+
 # Join the Idle Slayer Scripting Discord Community!
 
-For additional assistance or to connect with a community, join the [Idle Slayer Scripting Discord Server](https://discord.gg/aEaBr77UDn)
+Questions, ideas or problems? Join the [Idle Slayer Scripting Discord server](https://discord.gg/aEaBr77UDn).
 
-<h1 id="what-can-it-do-">What can it do?</h1>
-<p>• Everything the game offers with Human Performance if not better.</p>
-<h1>Showcase</h1>
+# Showcase
+
 <iframe width="80%" height="400px" src="https://www.youtube.com/embed/uDY0wCMQZX8" allowfullscreen frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+
+<iframe width="80%" height="400px" src="https://www.youtube.com/embed/8fPHeHPHHlo" allowfullscreen frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+
+<iframe width="80%" height="400px" src="https://www.youtube.com/embed/ummuxK_9-ck" allowfullscreen frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+
+# Source code and developer notes
+
+The source code and notes for developers are on [GitHub](https://github.com/Devil4ngle/Idle_Slayer_Script).
+
+---
+
+Buy me a [coffee](https://www.buymeacoffee.com/devil4ngle) :coffee:
