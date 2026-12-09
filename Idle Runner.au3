@@ -80,8 +80,10 @@
 #include "Libraries\GUI.au3"
 #include "Libraries\BonusStage.au3"
 #include "Libraries\BossFightVictor.au3"
+#include "Libraries\BossFightSoulStone.au3"
 #include "Libraries\BossFightKnight.au3"
 #include "Libraries\Common.au3"
+#include "Libraries\GrappleRun.au3"
 #include "Libraries\AscendingHeights.au3"
 #include "Libraries\Chesthunt.au3"
 #include <ButtonConstants.au3>
@@ -95,6 +97,7 @@
 #include <EditConstants.au3>
 #include <AutoItConstants.au3>
 #include <Array.au3>
+#include <WinAPISys.au3>
 
 setSetting()
 _AuThread_Startup()
@@ -105,6 +108,7 @@ Func Main()
 	HotKeySet("{Home}", "Pause")
 	HotKeySet("+{Esc}", "IdleClose")
 	HotKeySet("^+b", "AutoUpgrade")
+	HotKeySet("{F2}", "FixGameWindow") ; Snap the game window back to the top-left corner
 	; Create Saving Directory
 	DirCreate("IdleRunnerLogs")
 	; Create GUI
@@ -182,32 +186,13 @@ Func Main()
 			CloseAll()
 
 			; Bonus stage
-			PixelSearch(660, 254, 660, 254, 0xFFE737)
+			PixelSearch(615, 210, 635, 230, 0xFFFFFF)
 			If Not @error Then
-				PixelSearch(638, 236, 638, 236, 0xFFBB31)
+				PixelSearch(647, 223, 666, 250, 0x0D2030)
 				If Not @error Then
-						SyncProcess(False)
-						BonusStage($bSkipBonusStageState)
-						SyncProcess(True)
-				EndIf
-			EndIf
-
-			; Boss Fight
-			PixelSearch(639, 224, 639, 224, 0xFF878A)
-			If Not @error Then
-				PixelSearch(634, 224, 634, 224, 0xF263BD)
-				If Not @error Then
-					PixelSearch(644, 224, 644, 224, 0xFFF38F)
-					If Not @error Then
-						SyncProcess(False)
-						PixelSearch(30, 690, 30, 690, 0x0B0303)
-						If Not @error Then
-							BossFightKnight()
-						Else
-							BossFightVictor()
-						EndIf
-						SyncProcess(True)
-					EndIf
+					SyncProcess(False)
+					BonusStage($bSkipBonusStageState)
+					SyncProcess(True)
 				EndIf
 			EndIf
 
@@ -219,6 +204,72 @@ Func Main()
 					SyncProcess(False)
 					AscendingHeights()
 					SyncProcess(True)
+				EndIf
+			EndIf
+
+			; Grapple Run
+			PixelSearch(655, 200, 667, 205, 0xF94CFF)
+			If Not @error Then
+				SyncProcess(False)
+				; Drag the slider until the start screen is gone
+				Do
+					Slider()
+					Sleep(500)
+					PixelSearch(667, 247, 667, 247, 0x33409A)
+				Until @error
+				Sleep(1000)
+				GrappleRun()
+				SyncProcess(True)
+			EndIf
+
+			; Boss Fight
+			PixelSearch(639, 224, 639, 224, 0xFF878A)
+			If Not @error Then
+				PixelSearch(634, 224, 634, 224, 0xF263BD)
+				If Not @error Then
+					PixelSearch(644, 224, 644, 224, 0xFFF38F)
+					If Not @error Then
+						SyncProcess(False)
+
+						; Identify which boss we are facing:
+						; 0 = None, 1 = Knight, 2 = Soul Stone, 3 = Victor
+						Local $iBossID = 0
+
+						PixelSearch(30, 690, 30, 690, 0x0B0303)
+						If Not @error Then
+							$iBossID = 1 ; Knight
+						Else
+							; Not the Knight: drag the shared green slider to start the fight
+							Do
+								Slider()
+								Sleep(500)
+								PixelSearch(653, 222, 653, 222, 0xFFF38F)
+							Until @error
+							MouseUp("left")
+
+							; Give the boss title text 2 seconds to appear
+							Sleep(2000)
+
+							; Look for the "S" of "Soul Stone Guardian EX" (shade variation 10)
+							PixelSearch(392, 290, 410, 322, 0xFFFFFF, 10)
+							If Not @error Then
+								$iBossID = 2 ; Soul Stone
+							Else
+								$iBossID = 3 ; By elimination, Victor
+							EndIf
+						EndIf
+
+						; --- Run the matching boss fight ---
+						Switch $iBossID
+							Case 1
+								BossFightKnight()
+							Case 2
+								BossBattleSoulStone()
+							Case 3
+								BossFightVictor()
+						EndSwitch
+						SyncProcess(True)
+					EndIf
 				EndIf
 			EndIf
 
@@ -242,9 +293,9 @@ Func Main()
 				EndIf
 			EndIf
 
-			; Auto Ascend
+			; Auto Ascend (checks every $iAutoAscendCheckMinutes minutes, ascends only when recommended)
 			If $bAutoAscendState Then
-				If (($iAutoAscendTimer * 60000) < TimerDiff($iTimerAutoAscend)) Then
+				If (($iAutoAscendCheckMinutes * 60000) < TimerDiff($iTimerAutoAscend)) Then
 					$iTimerAutoAscend = TimerInit()
 					WinActivate("Idle Slayer")
 					If WinGetTitle("[ACTIVE]") == "Idle Slayer" Then
@@ -345,31 +396,39 @@ Func BuyTempItem($sHexColor)
 	Sleep(100)
 EndFunc   ;==>BuyTempItem
 
+; #FUNCTION# ====================================================================================================================
+; Description ...: Opens the Ascension menu and ascends only if the game shows the green "Recommended" badge above
+;                  the Ascend card. Otherwise the menu is closed again.
+; ===============================================================================================================================
 Func AutoAscend()
-	PixelSearch(260, 600, 260, 600, 0x58188D)
-	If Not @error Then
+	; Open the Ascension menu
+	MouseClick("left", 95, 90, 1, 0)
+	Sleep(400)
+	; Select the Ascension tab
+	MouseClick("left", 93, 680, 1, 0)
+	Sleep(400)
+
+	If IsAscendRecommended() Then
+		WriteInLogs("Auto Ascend")
+		; Click the Ascend card, then confirm
 		MouseClick("left", 260, 600, 1, 0)
 		Sleep(300)
 		MouseClick("left", 550, 580, 1, 0)
 		Sleep(300)
 		AutoUpgrade()
 	Else
-		;Click ascension button
-		MouseClick("left", 95, 90, 1, 0)
-		Sleep(400)
-		;Click ascension tab
-		MouseClick("left", 93, 680, 1, 0)
-		Sleep(400)
-		PixelSearch(260, 480, 260, 480, 0x58188D)
-		If Not @error Then
-			MouseClick("left", 260, 600, 1, 0)
-			Sleep(300)
-			MouseClick("left", 550, 580, 1, 0)
-			Sleep(300)
-			AutoUpgrade()
-		EndIf
+		; Not recommended yet: close the menu (red X in the bottom-right corner of the menu)
+		MouseClick("left", 572, 690, 1, 0)
+		Sleep(200)
 	EndIf
 EndFunc   ;==>AutoAscend
+
+; Returns True if the green "Recommended" badge (0x11AA23) is shown above the Ascend card.
+; The badge bobs up and down a few pixels, so a small area is searched instead of a single pixel.
+Func IsAscendRecommended()
+	PixelSearch(120, 440, 295, 485, 0x11AA23, 6)
+	Return Not @error
+EndFunc   ;==>IsAscendRecommended
 
 Func CollectMinion()
 	;Click ascension button
@@ -737,3 +796,43 @@ Func ShootAndBoost()
 		ControlSend("Idle Slayer", "", "", "{Up}{Right}")
 	WEnd
 EndFunc   ;==>ShootAndBoost
+
+; #FUNCTION# ====================================================================================================================
+; Description ...: Moves the game window back to the top-left corner of the screen (hotkey F2) and gives the title bar
+;                  a tiny drag so Windows redraws the window borders (removes the leftover black frame).
+; ===============================================================================================================================
+Func FixGameWindow()
+	Local $hWnd = WinGetHandle("Idle Slayer")
+	If $hWnd Then
+		; 1. Move the window to (-7, 0) so the client area lines up with the screen origin
+		;    0x0021 = SWP_NOSIZE | SWP_FRAMECHANGED
+		DllCall("user32.dll", "bool", "SetWindowPos", "hwnd", $hWnd, "hwnd", 0, "int", -7, "int", 0, "int", 0, "int", 0, "uint", 0x0021)
+		Sleep(100)
+
+		; 2. Remember where the user's cursor is so it can be put back afterwards
+		Local $aMousePos = MouseGetPos()
+
+		; 3. Switch to absolute screen coordinates (1 = Screen)
+		Local $iOldCoordMode = Opt("MouseCoordMode", 1)
+
+		; 4. Grab the middle of the title bar (x = 300 stays clear of the minimize/close buttons)
+		MouseMove(300, 15, 0)
+		MouseDown("left")
+		Sleep(80) ; Give Windows time to register the grab
+
+		; Drag straight down 8 px to force the borders to redraw
+		MouseMove(300, 23, 10)
+		Sleep(80) ; Give the GPU time to clear the black frame
+
+		; Drag straight back up to the top of the screen
+		MouseMove(300, 15, 10)
+		Sleep(80)
+
+		; Release. The window stays at x = 0 because the cursor never moved sideways
+		MouseUp("left")
+
+		; 5. Restore the cursor position and coordinate mode
+		MouseMove($aMousePos[0], $aMousePos[1], 0)
+		Opt("MouseCoordMode", $iOldCoordMode)
+	EndIf
+EndFunc   ;==>FixGameWindow

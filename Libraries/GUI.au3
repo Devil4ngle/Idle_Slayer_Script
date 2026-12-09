@@ -29,10 +29,9 @@ Global $bAutoBuyUpgradeState = False, _
 		$bPerfectChestHuntState = False, _
 		$bTogglePause = False
 
-Global $sVersion = "3.5.8"
+Global $sVersion = "2.4.3"
 Global $iJumpSliderValue = 150, _
 		$iCirclePortalsCount = 7, _
-		$iAutoAscendTimer = 10, _
 		$iAutoBuyTimer = 10, _
 		$iAutoBuyTempTimer = 10, _
 		$iAutoBuyLoopAmount = 0, _
@@ -40,7 +39,9 @@ Global $iJumpSliderValue = 150, _
 		$iTimerAutoAscend = TimerInit(), _
 		$iTimerFocusGame = TimerInit(), _
 		$iLastCheckTimeLoop = TimerInit()
-Global $aSettingGlobalVariables[16] = ["iAutoBuyTimer", "iAutoAscendTimer", "bAutoAscendState", "bAutoBuyUpgradeState", "bCraftSoulBonusState", "bSkipBonusStageState", "bCraftRagePillState", "bCirclePortalsState", "iJumpSliderValue", "bNoLockpickingState", "iCirclePortalsCount", "bDimensionalState", "bBiDimensionalState", "bDisableRageState", "bNoReinforcedCrystalSaverState", "bPerfectChestHuntState"]
+; Auto Ascend checks every 10 minutes whether the game marks Ascend as "Recommended"
+Global Const $iAutoAscendCheckMinutes = 10
+Global $aSettingGlobalVariables[15] = ["iAutoBuyTimer", "bAutoAscendState", "bAutoBuyUpgradeState", "bCraftSoulBonusState", "bSkipBonusStageState", "bCraftRagePillState", "bCirclePortalsState", "iJumpSliderValue", "bNoLockpickingState", "iCirclePortalsCount", "bDimensionalState", "bBiDimensionalState", "bDisableRageState", "bNoReinforcedCrystalSaverState", "bPerfectChestHuntState"]
 Global $aSettingCheckBoxes[12] = ["bAutoAscendState", "bAutoBuyUpgradeState", "bCraftSoulBonusState", "bSkipBonusStageState", "bCraftRagePillState", "bCirclePortalsState", "bNoLockpickingState", "bBiDimensionalState", "bDimensionalState", "bDisableRageState", "bNoReinforcedCrystalSaverState", "bPerfectChestHuntState"]
 
 ; #FUNCTION# ====================================================================================================================
@@ -186,10 +187,7 @@ Func CreateGeneralSheet($hGUIForm, $iTabControl)
 	GUICtrlSetOnEvent(-1, "EventGlobalCheckBox")
 	Local $iAutoAscend = GUICtrlCreatePicCustom('Resources\AutoAscend.jpg', 400, 83, 98, 16, $SS_BITMAP + $SS_NOTIFY)
 	_Resource_SetToCtrlID($iAutoAscend, 'AUTOASCEND')
-	GUICtrlSetTip(-1, "Auto Ascend after a certain amount of time. The number is in minutes")
-	Global $iAutoAscendNumber = GUICtrlCreateInput($iAutoAscendTimer, 510, 83, 50, 20, $ES_NUMBER)
-	GUICtrlSetOnEvent(-1, "EventAutoAscendTimer")
-	GUICtrlSetTip(-1, "Auto Ascend after a certain amount of time. The number is in minutes")
+	GUICtrlSetTip(-1, "Checks every 10 minutes and ascends only when the game marks Ascend as 'Recommended'")
 
 	Return $iTabGeneral
 EndFunc   ;==>CreateGeneralSheet
@@ -335,15 +333,6 @@ Func EventTabSetBkColor($hWnd, $hSysTab32, $sBkColor)
 	GUICtrlSetState(-1, $GUI_DISABLE)
 EndFunc   ;==>EventTabSetBkColor
 
-Func EventAutoAscendTimer()
-	$iAutoAscendTimer = GUICtrlRead($iAutoAscendNumber)
-	If $iAutoAscendTimer == 0 Or $iAutoAscendTimer == "" Then
-		$iAutoAscendTimer = 1
-		GUICtrlSetData($iAutoAscendNumber, 1)
-	EndIf
-	SaveSettings()
-EndFunc   ;==>EventAutoAscendTimer
-
 Func EventAutoBuyTimer()
 	$iAutoBuyTimer = GUICtrlRead($iAutoBuyNumber)
 	If $iAutoBuyTimer == 0 Or $iAutoBuyTimer == "" Then
@@ -482,7 +471,6 @@ Func LoadSettings()
 	Else
 		_Resource_SetToCtrlID($iJumpNumber, 'NUM' & $iJumpSliderValue)
 	EndIf
-	GUICtrlSetData($iAutoAscendNumber, $iAutoAscendTimer)
 	GUICtrlSetData($iAutoBuyNumber, $iAutoBuyTimer)
 	$iAutoBuyTempTimer = $iAutoBuyTimer
 EndFunc   ;==>LoadSettings

@@ -2,12 +2,8 @@
 #include "Common.au3"
 
 Func BossFightVictor()
+	; The start slider is now dragged in Main() before the boss is identified
 	WriteInLogs("Start of BossFight Victor")
-	Do
-		Slider()
-		Sleep(500)
-		PixelSearch(653, 222, 653, 222, 0xFFF38F)
-	Until @error
 	BossBattleVictor()
 EndFunc   ;==>BossFightVictor
 

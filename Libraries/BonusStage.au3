@@ -51,7 +51,7 @@ Func BonusStageFail($iNumber)
 
 	PixelSearch(716, 600, 716, 600, 0xAF0000)
 	If Not @error Then
-		MouseClick("left", 716, 600, 1, 0)
+		MouseClick("left", 560, 600, 1, 0)
 		WriteInLogs($sLogMsg)
 		Return True
 	EndIf
@@ -283,45 +283,50 @@ Func BonusStage2()
 		Return
 	EndIf
 	WriteInLogs("BonusStage2 Section 1 Complete")
-	; Section 2 sync
-	FindPixelUntilFound(780, 513, 780, 513, 0xBB26DF)
-	; Section 2 start
-	cSend(156, 719) ;1
-	cSend(47, 687) ;2
-	cSend(360, 1390) ;3
-	cSend(485, 344) ;4
-	cSend(406, 749) ;5
-	cSend(78, 600) ;6
-	cSend(94, 900) ;7
-	cSend(109, 954) ;8
-	cSend(31, 672) ;9
-	cSend(515, 1344) ;10
-	cSend(484, 297) ;11
-	cSend(406, 749) ;12
-	cSend(78, 600) ;13
-	cSend(94, 900) ;14
-	cSend(109, 954) ;15
-	cSend(31, 672) ;16
-	cSend(515, 1344) ;17
-	cSend(469, 219) ;18
-	cSend(297, 750) ;19
-	cSend(156, 500) ;20
-	cSend(110, 3000) ;21
-	cSend(360, 2984) ;22
-	cSend(531, 2313) ;23
-	If BonusStage2Fail() Then
-		Return
-	EndIf
-	; Section 2 Collection
-	cSend(350, 1000)
-	For $iX = 1 To 20
-		Send("{Up}")
-		Sleep(500)
-	Next
-	If BonusStage2Fail() Then
-		Return
-	EndIf
+
+	; Section 2 - retried from the start until it is completed without failing
+	While 1
+		cSend(150, 1200)
+		; Section 2 sync
+		FindPixelUntilFound(780, 513, 780, 513, 0xBB26DF)
+		; Section 2 start
+		cSend(156, 719) ;1
+		cSend(47, 687) ;2
+		cSend(360, 1390) ;3
+		cSend(485, 344) ;4
+		cSend(406, 829) ;5
+		If BonusStage2Fail() Then ContinueLoop
+		cSend(78, 600) ;6
+		cSend(94, 900) ;7
+		cSend(109, 954) ;8
+		cSend(31, 672) ;9
+		cSend(515, 1344) ;10
+		cSend(484, 297) ;11
+		cSend(406, 789) ;12
+		cSend(78, 600) ;13
+		cSend(94, 900) ;14
+		cSend(109, 954) ;15
+		cSend(31, 672) ;16
+		cSend(515, 1344) ;17
+		cSend(469, 219) ;18
+		cSend(297, 960) ;19
+		If BonusStage2Fail() Then ContinueLoop
+		cSend(156, 500) ;20
+		cSend(110, 3000) ;21
+		cSend(360, 2984) ;22
+		cSend(531, 2313) ;23
+		If BonusStage2Fail() Then ContinueLoop
+		; Section 2 Collection
+		cSend(350, 1000)
+		For $iX = 1 To 20
+			Send("{Up}")
+			Sleep(500)
+		Next
+		If BonusStage2Fail() Then ContinueLoop
+		ExitLoop
+	WEnd
 	WriteInLogs("BonusStage2 Section 2 Complete")
+
 	;Stage 3 sync
 	FindPixelUntilFound(151, 465, 220, 465, 0xCFBCB8)
 	; Section 3 Start
@@ -370,7 +375,7 @@ Func BonusStage2()
 	cSend(31, 809) ;8
 	cSend(41, 1375) ;9
 	cSend(41, 1374) ;10
-	cSend(641, 690) ;11
+	cSend(641, 800) ;11
 	cSend(41, 1373) ;12
 	cSend(41, 1372) ;13
 	cSend(641, 690) ;14
@@ -503,8 +508,8 @@ Func BonusStage3Section1($bSpiritBoost = False)
 	cSend(65, 500) ;14
 
 	FindPixelUntilFound(540, 335, 555, 360, 0xFFFFFF, 700)
-	cSend(150, 740) ;15
-	cSend(200, 1490) ;16
+	cSend(180, 740) ;15
+	cSend(200, $bSpiritBoost ? 1510 : 1530) ;16 (previously 1490)
 
 	cSend(110, 580) ;17
 	cSend(65, 640) ;18
@@ -529,15 +534,21 @@ Func BonusStage3Section2($bSpiritBoost = False)
 
 	For $iX = 1 To 2
 		cSend(80, 440) ;1
-		cSend(95, 660) ;2
+		cSend(95, $bSpiritBoost ? 660 : 665) ;2
 		cSend(105, 500) ;3
 
 		FindPixelUntilFound(475, 445, 482, 475, 0xFFFFFF, 1000)
 
 		cSend(79, 601) ;4
-		cSend(63, 980) ;5
+		; Jump 5: only the first lap with Spirit Boost needs the longer 1020 ms delay,
+		; every other case keeps the original 980 ms
+		If $bSpiritBoost And $iX = 1 Then
+			cSend(63, 1020) ;5
+		Else
+			cSend(63, 980) ;5
+		EndIf
 		cSend(82, 440) ;6
-		cSend(95, 660) ;7
+		cSend(95, $bSpiritBoost ? 660 : 650) ;7 (previously 660 for both)
 
 		cSend(48, 750) ;8
 		FindPixelUntilFound(515, 265, 522, 285, 0xFFFFFF, 1200)
@@ -589,7 +600,7 @@ Func BonusStage3Section3($bSpiritBoost = False)
 		If $iX < 3 Then
 			cSend(95, 250) ;7
 			BonusStage3WallJump(1, 715) ;8
-			BonusStage3WallJump(6) ;9
+			BonusStage3WallJump($bSpiritBoost ? 6 : 4) ;9 (previously 6 for both)
 
 			Local $bFound = FindPixelUntilFound(300, 415, 330, 435, 0xFFFFFF, $bSpiritBoost ? 1000 : 2500)
 			If $bFound == False Then

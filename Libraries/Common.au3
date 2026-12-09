@@ -26,7 +26,7 @@ Func cSend($iPressDelay, $iPostPressDelay = 0, $sKey = "Up")
 	Return
 EndFunc   ;==>cSend
 
-Func FindPixelUntilFound($iX1, $iY1, $iX2, $iY2, $sHex, $iTimer = 15000)
+Func FindPixelUntilFound($iX1, $iY1, $iX2, $iY2, $sHex, $iTimer = 14000)
 	Local $hTimer = TimerInit()
 	Local $aPos
 	Do

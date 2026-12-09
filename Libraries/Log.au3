@@ -15,7 +15,8 @@ Func LoadLog($iLog)
 			$iBS3Section1 = 0, $iBS3Section2 = 0, $iBS3Section3 = 0, $iBS3Section4 = 0, $iBS3Failed = 0, $iBS3FailedSB = 0, $iBS3Retried = 0, $iBS3RetriedSB = 0, _
 			$iBS3Section1SB = 0, $iBS3Section2SB = 0, $iBS3Section3SB = 0, $iBS3Section4SB = 0, $iBonusStage3 = 0, $iBonusStage3SB = 0, _
 			$iMinionsClaimed = 0, $iQuestClaimed = 0, $iSilverboxColl = 0, $iMegaHordeRage = 0, $iMegaHordeRageSoul = 0, $iChesthunt = 0, $iPerfectChestHunt = 0, _
-			$iBossFightVictorWon = 0, $iBossFightVictor = 0, $iBossFightKnightWon = 0, $iBossFightKnight = 0, $iAscendingHeights = 0, $iAscendingHeightsFailed = 0
+			$iBossFightVictorWon = 0, $iBossFightVictor = 0, $iBossFightKnightWon = 0, $iBossFightKnight = 0, $iAscendingHeights = 0, $iAscendingHeightsFailed = 0, _
+			$iBossFightSoulStone = 0, $iBossFightSoulStoneWon = 0, $iGrappleRun = 0, $iGrappleRunWon = 0
 	Local $hFile = FileOpen("IdleRunnerLogs\Logs.txt", $FO_READ)
 	If $hFile <> -1 Then
 		While 1
@@ -101,6 +102,14 @@ Func LoadLog($iLog)
 					$iBossFightKnight += 1
 				Case "Knight Won"
 					$iBossFightKnightWon += 1
+				Case "Start of BossFight SoulStone"
+					$iBossFightSoulStone += 1
+				Case "SoulStone Won"
+					$iBossFightSoulStoneWon += 1
+				Case "Start of GrappleRun"
+					$iGrappleRun += 1
+				Case "GrappleRun Won"
+					$iGrappleRunWon += 1
 			EndSwitch
 		WEnd
 		FileClose($hFile)
@@ -116,6 +125,19 @@ Func LoadLog($iLog)
 
 	Local $iBS3TotalFails = $iBS3Failed + $iBS3FailedSB
 	Local $iBS3TotalRetried = $iBS3Retried + $iBS3RetriedSB
+
+	; Losses are derived as (started - won), clamped at 0 so an incomplete or edited log never shows negative numbers
+	Local $iVictorLost = $iBossFightVictor - $iBossFightVictorWon
+	If $iVictorLost < 0 Then $iVictorLost = 0
+
+	Local $iKnightLost = $iBossFightKnight - $iBossFightKnightWon
+	If $iKnightLost < 0 Then $iKnightLost = 0
+
+	Local $iSoulStoneLost = $iBossFightSoulStone - $iBossFightSoulStoneWon
+	If $iSoulStoneLost < 0 Then $iSoulStoneLost = 0
+
+	Local $iGrappleRunFailed = $iGrappleRun - $iGrappleRunWon
+	If $iGrappleRunFailed < 0 Then $iGrappleRunFailed = 0
 
 	GUICtrlSetData($iLog, "")
 	CustomConsole($iLog, "Rage with only MegaHorde: " & $iMegaHordeRage - $iMegaHordeRageSoul)
@@ -166,10 +188,19 @@ Func LoadLog($iLog)
 	CustomConsole($iLog, "----------------------BOSS-FIGHTS-----------------------")
 	CustomConsole($iLog, "Victor Fights Done: " & $iBossFightVictor)
 	CustomConsole($iLog, "Victor Fights Won: " & $iBossFightVictorWon)
-	CustomConsole($iLog, "Victor Fights Lost: " & $iBossFightVictor - $iBossFightVictorWon)
+	CustomConsole($iLog, "Victor Fights Lost: " & $iVictorLost)
+	CustomConsole($iLog, "--------------------------------------------------------")
 	CustomConsole($iLog, "Knight Fights Done: " & $iBossFightKnight)
 	CustomConsole($iLog, "Knight Fights Won: " & $iBossFightKnightWon)
-	CustomConsole($iLog, "Knight Fights Lost: " & $iBossFightKnight - $iBossFightKnightWon, True)
+	CustomConsole($iLog, "Knight Fights Lost: " & $iKnightLost)
+	CustomConsole($iLog, "--------------------------------------------------------")
+	CustomConsole($iLog, "SoulStone Fights Done: " & $iBossFightSoulStone)
+	CustomConsole($iLog, "SoulStone Fights Won: " & $iBossFightSoulStoneWon)
+	CustomConsole($iLog, "SoulStone Fights Lost: " & $iSoulStoneLost)
+	CustomConsole($iLog, "----------------------GRAPPLE-RUN----------------------")
+	CustomConsole($iLog, "GrappleRun Done: " & $iGrappleRun)
+	CustomConsole($iLog, "GrappleRun Won: " & $iGrappleRunWon)
+	CustomConsole($iLog, "GrappleRun Failed: " & $iGrappleRunFailed, True)
 EndFunc   ;==>LoadLog
 
 ; #FUNCTION# ====================================================================================================================
