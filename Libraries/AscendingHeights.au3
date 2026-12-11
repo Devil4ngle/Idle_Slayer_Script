@@ -5,8 +5,19 @@
 ;AscendingHeightsPlay()
 
 
+; Returns True if the Ascending Heights start screen is shown. Checks three solid pixels of its grappling-hook icon
+; (light cyan, gold and lavender). All three are needed so other start screens can't trigger it.
+Func IsAscendingHeightsStartScreen()
+	PixelSearch(672, 213, 672, 213, 0xC2F4F9) ; Light cyan
+	If @error Then Return False
+	PixelSearch(639, 240, 639, 240, 0xFFCC66) ; Gold
+	If @error Then Return False
+	PixelSearch(645, 202, 645, 202, 0xA8A8F3) ; Lavender
+	Return Not @error
+EndFunc   ;==>IsAscendingHeightsStartScreen
+
 Func AscendingHeights()
-	WriteInLogs("Start of Ascending Heights")
+	WriteInLogs($sLogAscendingStart)
 	Do
 		Slider()
 		Sleep(500)
@@ -30,7 +41,7 @@ Func AscendingHeightsPlay()
 	While True
 		; Check for 4-minute timeout 
 		If TimerDiff($iStartTime) >= 240000 Then
-			WriteInLogs("Ascending Heights timed out after 4 minutes")
+			WriteInLogs($sLogAscendingTimeout)
 			; Press 'a' for 3 seconds
 			cSend(3000, 0, "a")
 			Sleep(100)
@@ -44,7 +55,7 @@ Func AscendingHeightsPlay()
 
 			PixelSearch(190, 125, 190, 125, 0xFFAF36)
 			If Not @error Then
-				WriteInLogs("Ascending Height Failed")
+				WriteInLogs($sLogAscendingFailed)
 				ExitLoop
 			EndIf
 
@@ -57,7 +68,7 @@ Func AscendingHeightsPlay()
 			PixelSearch(700, 385, 730, 385, 0x7A444A)
 			If Not @error Then
 				cSend(15000, 0, "d")
-				WriteInLogs("Ascending Height Won")
+				WriteInLogs($sLogAscendingWon)
 				ExitLoop
 			EndIf
 		EndIf

@@ -2,18 +2,21 @@
 #include "Common.au3"
 
 Func BossFightKnight()
-	WriteInLogs("Start of BossFight Knight")
+	; The Knight fight is currently disabled. It is logged as skipped (not as a start) so the Log tab doesn't count it
+	; as a lost fight. Remove these two lines to run the Knight routine below again.
+	WriteInLogs($sLogKnightSkipped)
 	Return
 	Do
 		Slider()
 		Sleep(500)
 		PixelSearch(653, 222, 653, 222, 0xFFF38F)
 	Until @error
+	WriteInLogs($sLogKnightStart)
 	BossBattleKnight()
 EndFunc   ;==>BossFightKnight
 
 Func BossBattleKnight()
-	Global $bFirstStage = True, $bDashAttack = False
+	Local $bFirstStage = True, $bDashAttack = False
 	Local $aPos, $iTimer = 1000, $iAttackTimer = 1800, $hAttackTimer = TimerInit(), $hTime = TimerInit(), $hTimeEndBoss = TimerInit()
 
 	For $i = 1 To 9 Step +1
@@ -25,18 +28,18 @@ Func BossBattleKnight()
 			$aPos = PixelSearch(900, 150, 900, 343, 0x2C2C2C)
 			If Not @error Then
 				$hAttackTimer = TimerInit()
-				RangeAttackKnight($aPos)
+				RangeAttackKnight($aPos, $bDashAttack)
 			EndIf
 			$aPos = PixelSearch(445, 210, 445, 387, 0xAF9967)
 			If Not @error Then
 				$hAttackTimer = TimerInit()
-				CloseAttackKnight($aPos)
+				CloseAttackKnight($aPos, $bDashAttack)
 			EndIf
 
 			$aPos = PixelSearch(445, 210, 445, 387, 0xD7CCB3)
 			If Not @error Then
 				$hAttackTimer = TimerInit()
-				CloseAttackKnight($aPos)
+				CloseAttackKnight($aPos, $bDashAttack)
 			EndIf
 		EndIf
 
@@ -52,7 +55,7 @@ Func BossBattleKnight()
 						MouseClick("left", 1020, 420, 1, 0)
 						PixelSearch(272, 130, 272, 130, 0xF5B784)
 					Until @error
-					ControlFocus("Idle Slayer", "", "")
+					ControlFocus($sGameWindow, "", "")
 					$bFirstStage = False
 					$bDashAttack = True
 				EndIf
@@ -69,16 +72,16 @@ Func BossBattleKnight()
 					If Not @error Then
 						Sleep(500)
 						MouseClick('left', 615, 563)
-						WriteInLogs("Knight Won")
+						WriteInLogs($sLogKnightWon)
 						ExitLoop 2
 					EndIf
 				Until 30000 < TimerDiff($hTimer)
-				WriteInLogs("Knight Lost")
+				WriteInLogs($sLogKnightLost)
 				ExitLoop 1
 			EndIf
 
 			If 200000 < TimerDiff($hTimeEndBoss) Then
-				WriteInLogs("Knight Lost")
+				WriteInLogs($sLogKnightLost)
 				ExitLoop 1
 			EndIf
 
@@ -87,7 +90,7 @@ Func BossBattleKnight()
 	WEnd
 EndFunc   ;==>BossBattleKnight
 
-Func CloseAttackKnight($aPos)
+Func CloseAttackKnight($aPos, $bDashAttack)
 	Sleep(700)
 	Local $bUpper = True
 	If $aPos[1] > 283 Then
@@ -97,9 +100,9 @@ Func CloseAttackKnight($aPos)
 		UpperAttackKnight()
 		If $bDashAttack == True Then
 			Sleep(500)
-			ControlSend("Idle Slayer", "", "", "{Up down}")
+			ControlSend($sGameWindow, "", "", "{Up down}")
 			Sleep(170)
-			ControlSend("Idle Slayer", "", "", "{Up up}")
+			ControlSend($sGameWindow, "", "", "{Up up}")
 		EndIf
 	Else
 		DownAttackKnight()
@@ -117,7 +120,7 @@ Func CloseAttackKnight($aPos)
 	Next
 EndFunc   ;==>CloseAttackKnight
 
-Func RangeAttackKnight($aPos)
+Func RangeAttackKnight($aPos, ByRef $bDashAttack)
 	Sleep(150)
 	$bDashAttack = False
 	Local $bUpper = True
@@ -137,9 +140,9 @@ EndFunc   ;==>RangeAttackKnight
 
 Func DownAttackKnight()
 	;ConsoleWrite(' DownAttack ')
-	ControlSend("Idle Slayer", "", "", "{Up down}")
+	ControlSend($sGameWindow, "", "", "{Up down}")
 	Sleep(170)
-	ControlSend("Idle Slayer", "", "", "{Up up}")
+	ControlSend($sGameWindow, "", "", "{Up up}")
 EndFunc   ;==>DownAttackKnight
 
 Func UpperAttackKnight()
@@ -149,9 +152,9 @@ EndFunc   ;==>UpperAttackKnight
 
 Func ShootKnight()
 	Sleep(200)
-	ControlSend("Idle Slayer", "", "", "{Up down}")
+	ControlSend($sGameWindow, "", "", "{Up down}")
 	Sleep(300)
-	ControlSend("Idle Slayer", "", "", "{Up up}")
+	ControlSend($sGameWindow, "", "", "{Up up}")
 	For $i = 1 To 14 Step +1
 		Sleep(5)
 		Send("{Up}")

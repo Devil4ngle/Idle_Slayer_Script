@@ -29,12 +29,11 @@ Global $bAutoBuyUpgradeState = False, _
 		$bPerfectChestHuntState = False, _
 		$bTogglePause = False
 
-Global $sVersion = "3.5.9"
+Global $sVersion = "3.6.0"
 Global $iJumpSliderValue = 150, _
 		$iCirclePortalsCount = 7, _
 		$iAutoBuyTimer = 10, _
 		$iAutoBuyTempTimer = 10, _
-		$iAutoBuyLoopAmount = 0, _
 		$iTimerAutoBuy = TimerInit(), _
 		$iTimerAutoAscend = TimerInit(), _
 		$iTimerFocusGame = TimerInit(), _
@@ -346,11 +345,7 @@ EndFunc   ;==>EventAutoBuyTimer
 Func EventUpArrow()
 	If ($iJumpSliderValue + 10) <= 300 Then
 		$iJumpSliderValue += 10
-		If Not @Compiled Then
-			GUICtrlSetImage($iJumpNumber, 'Resources\' & $iJumpSliderValue & '.jpg')
-		Else
-			_Resource_SetToCtrlID($iJumpNumber, 'NUM' & $iJumpSliderValue)
-		EndIf
+		SetJumpNumberImage()
 	EndIf
 	SaveSettings()
 	SyncProcess()
@@ -359,11 +354,7 @@ EndFunc   ;==>EventUpArrow
 Func EventDownArrow()
 	If ($iJumpSliderValue - 10) >= 0 Then
 		$iJumpSliderValue -= 10
-		If Not @Compiled Then
-			GUICtrlSetImage($iJumpNumber, 'Resources\' & $iJumpSliderValue & '.jpg')
-		Else
-			_Resource_SetToCtrlID($iJumpNumber, 'NUM' & $iJumpSliderValue)
-		EndIf
+		SetJumpNumberImage()
 	EndIf
 	SaveSettings()
 	SyncProcess()
@@ -384,20 +375,12 @@ EndFunc   ;==>IdleClose
 Func Pause()
 	$bTogglePause = Not $bTogglePause
 	If $bTogglePause Then
-		ControlFocus("Idle Slayer", "", "")
-		If Not @Compiled Then
-			GUICtrlSetImage($iButtonStartStop, 'Resources\Start.jpg')
-		Else
-			_Resource_SetToCtrlID($iButtonStartStop, 'START')
-		EndIf
+		ControlFocus($sGameWindow, "", "")
+		SetControlImage($iButtonStartStop, 'Start.jpg', 'START')
 		SyncProcess(False)
 	Else
-		ControlFocus("Idle Slayer", "", "")
-		If Not @Compiled Then
-			GUICtrlSetImage($iButtonStartStop, 'Resources\Stop.jpg')
-		Else
-			_Resource_SetToCtrlID($iButtonStartStop, 'STOP')
-		EndIf
+		ControlFocus($sGameWindow, "", "")
+		SetControlImage($iButtonStartStop, 'Stop.jpg', 'STOP')
 		SyncProcess()
 	EndIf
 EndFunc   ;==>Pause
@@ -413,18 +396,10 @@ Func SetChechBox($iId)
 	Next
 	If Eval($sName) Then
 		Assign($sName, False, 4)
-		If Not @Compiled Then
-			GUICtrlSetImage($iId, 'Resources\CheckboxUnchecked.jpg')
-		Else
-			_Resource_SetToCtrlID($iId, 'UNCHECKED')
-		EndIf
+		SetCheckboxImage($iId, False)
 	Else
 		Assign($sName, True, 4)
-		If Not @Compiled Then
-			GUICtrlSetImage($iId, 'Resources\CheckboxChecked.jpg')
-		Else
-			_Resource_SetToCtrlID($iId, 'CHECKED')
-		EndIf
+		SetCheckboxImage($iId, True)
 	EndIf
 	SaveSettings()
 EndFunc   ;==>SetChechBox
@@ -452,25 +427,9 @@ Func LoadSettings()
 
 	; Refresh The checked
 	For $sElement In $aSettingCheckBoxes
-		If Eval($sElement) == True Then
-			If Not @Compiled Then
-				GUICtrlSetImage(Eval("iCheckBox" & $sElement), 'Resources\CheckboxChecked.jpg')
-			Else
-				_Resource_SetToCtrlID(Eval("iCheckBox" & $sElement), 'CHECKED')
-			EndIf
-		Else
-			If Not @Compiled Then
-				GUICtrlSetImage(Eval("iCheckBox" & $sElement), 'Resources\CheckboxUnchecked.jpg')
-			Else
-				_Resource_SetToCtrlID(Eval("iCheckBox" & $sElement), 'UNCHECKED')
-			EndIf
-		EndIf
+		SetCheckboxImage(Eval("iCheckBox" & $sElement), Eval($sElement) == True)
 	Next
-	If Not @Compiled Then
-		GUICtrlSetImage($iJumpNumber, 'Resources\' & $iJumpSliderValue & '.jpg')
-	Else
-		_Resource_SetToCtrlID($iJumpNumber, 'NUM' & $iJumpSliderValue)
-	EndIf
+	SetJumpNumberImage()
 	GUICtrlSetData($iAutoBuyNumber, $iAutoBuyTimer)
 	$iAutoBuyTempTimer = $iAutoBuyTimer
 EndFunc   ;==>LoadSettings
@@ -506,6 +465,29 @@ Func SyncProcess($bJumpState = True)
 	; Send variables as a message
 	_AuThread_SendMsg("JumpSliderValue:" & $sJumpSliderValue & ";JumpState:" & $sJumpState)
 EndFunc   ;==>SyncProcess
+
+; Shows an image on a GUI control: from the Resources folder when running the .au3, or from the resource embedded
+; in the compiled .exe ($sResourceName, see the #AutoIt3Wrapper_Res_File_Add lines in Idle Runner.au3).
+Func SetControlImage($iCtrl, $sFileName, $sResourceName)
+	If Not @Compiled Then
+		GUICtrlSetImage($iCtrl, 'Resources\' & $sFileName)
+	Else
+		_Resource_SetToCtrlID($iCtrl, $sResourceName)
+	EndIf
+EndFunc   ;==>SetControlImage
+
+Func SetCheckboxImage($iCtrl, $bChecked)
+	If $bChecked Then
+		SetControlImage($iCtrl, 'CheckboxChecked.jpg', 'CHECKED')
+	Else
+		SetControlImage($iCtrl, 'CheckboxUnchecked.jpg', 'UNCHECKED')
+	EndIf
+EndFunc   ;==>SetCheckboxImage
+
+; Shows the image of the current jump rate value
+Func SetJumpNumberImage()
+	SetControlImage($iJumpNumber, $iJumpSliderValue & '.jpg', 'NUM' & $iJumpSliderValue)
+EndFunc   ;==>SetJumpNumberImage
 
 Func GUICtrlCreatePicCustom($sFileName, $iLeft, $iTop, $iWidth, $iHeight, $hStyle)
 	If Not @Compiled Then

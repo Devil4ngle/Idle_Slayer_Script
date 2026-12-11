@@ -5,12 +5,15 @@
 ; Description ...: Grapple Run minigame. Holds Right to run and fires the grappling hook (left mouse button) at
 ;                  pillars (0x492631) while avoiding the "bad" wall colour (0x7E4A48). Includes several anti-stuck
 ;                  fallbacks that fire a hook if Anna stops moving for more than 2 seconds.
+;                  Gives up after 3 minutes so it can never keep clicking outside the minigame.
+; Requirements ..: Anna (default skin). Game settings: Aim Assist ON, Auto-unhook ON, Unhook Mode "Tap or Click".
 ; Return values .: True if the run was completed, False if it failed.
 ; ===============================================================================================================================
 Func GrappleRun()
 
 	; Wait before firing the first hook
-	WriteInLogs("Start of GrappleRun")
+	WriteInLogs($sLogGrappleStart)
+	EnsureGameActive()
 	Sleep(2500)
 
 	; First hook: held for ~1 s (minimum Y = 35 so we never click the window title bar)
@@ -19,7 +22,7 @@ Func GrappleRun()
 	If Not @error Then
 		MouseMove($aFirstHook[0], $aFirstHook[1], 0)
 		MouseDown("left")
-		ControlSend("Idle Slayer", "", "", "{Right down}")
+		ControlSend($sGameWindow, "", "", "{Right down}")
 		Sleep(950)
 		MouseUp("left")
 		MouseDown("left")
@@ -53,12 +56,28 @@ Func GrappleRun()
 
 	; Main loop
 	While True
+		; Safety net: if neither victory nor defeat was detected after 3 minutes, leave the minigame logic.
+		; Without this, a missed end screen keeps firing hooks (= left clicks) all over the normal game screen.
+		If TimerDiff($hTimerRun) > 180000 Then
+			ControlSend($sGameWindow, "", "", "{Right up}")
+			MouseUp("left")
+			WriteInLogs($sLogGrappleTimeout)
+			Return False
+		EndIf
+
+		; Mouse and pixel coordinates are relative to the active window: if another window took focus,
+		; bring the game back before reading pixels or firing hooks (otherwise clicks land in that window)
+		If Not EnsureGameActive() Then
+			Sleep(100)
+			ContinueLoop
+		EndIf
+
 		; Early victory (armory full) - highest priority.
 		; When the armory popup dims the screen, click its button before doing anything else
 		Local $aArmoryBox = PixelSearch(492, 558, 787, 606, 0xBE1100, 5)
 		If Not @error Then
-			ControlSend("Idle Slayer", "", "", "{Right up}")
-			WriteInLogs("GrappleRun Won") ; Must match the text counted in Log.au3
+			ControlSend($sGameWindow, "", "", "{Right up}")
+			WriteInLogs($sLogGrappleWon)
 
 			; Click the right edge of the button so we don't hit the "CLOSE" text
 			MouseMove(765, 580, 0)
@@ -71,29 +90,30 @@ Func GrappleRun()
 		EndIf
 
 		; Keep running
-		ControlSend("Idle Slayer", "", "", "{Right}")
+		ControlSend($sGameWindow, "", "", "{Right}")
 		Sleep(10)
 
 		; Defeat
 		PixelSearch(710, 100, 714, 102, 0xFFFFFE, 5)
 		If Not @error Then
-			ControlSend("Idle Slayer", "", "", "{Right up}")
-			WriteInLogs("GrappleRun Failed")
+			ControlSend($sGameWindow, "", "", "{Right up}")
+			WriteInLogs($sLogGrappleFailed)
 			Return False
 		EndIf
 
-		; Victory
-		PixelSearch(750, 70, 836, 102, 0xFFFFFE, 5)
+		; Victory (white text at the top of the screen; position changed in a game update, found by Tsew)
+		PixelSearch(739, 73, 746, 89, 0xFFFFFF, 5)
 		If Not @error Then
-			ControlSend("Idle Slayer", "", "", "{Right up}")
-			WriteInLogs("GrappleRun Won")
+			ControlSend($sGameWindow, "", "", "{Right up}")
+			WriteInLogs($sLogGrappleWon)
 			Return True
 		EndIf
 
-		; Locate Anna (two shades of her red outfit)
-		Local $aPosPlayer = PixelSearch(0, 35, 285, 750, 0xDB212D, 25)
+		; Locate Anna (two shades of her red outfit). Starts at x = 8: x 0-7 is the invisible window border, which shows
+		; the window BEHIND the game, so a red pixel there (e.g. an editor's error marker) was mistaken for Anna.
+		Local $aPosPlayer = PixelSearch(8, 35, 285, 750, 0xDB212D, 25)
 		If @error Then
-			$aPosPlayer = PixelSearch(0, 35, 285, 750, 0xFF635A, 25)
+			$aPosPlayer = PixelSearch(8, 35, 285, 750, 0xFF635A, 25)
 		EndIf
 
 		Local $bAnnaVisible = Not @error
@@ -155,9 +175,9 @@ Func GrappleRun()
 				If TimerDiff($hTimerPhase1Stuck) > 2000 Then
 
 					Local $iPhase1BackMinX = $iPlayerX - 150
-					If $iPhase1BackMinX < 0 Then $iPhase1BackMinX = 0
+					If $iPhase1BackMinX < 8 Then $iPhase1BackMinX = 8
 					Local $iPhase1BackMaxX = $iPlayerX - 20
-					If $iPhase1BackMaxX < 0 Then $iPhase1BackMaxX = 0
+					If $iPhase1BackMaxX < 8 Then $iPhase1BackMaxX = 8
 
 					Local $iPhase1BackMinY = $iPlayerY - 160
 					If $iPhase1BackMinY < 35 Then $iPhase1BackMinY = 35
@@ -362,10 +382,19 @@ Func IsPillarSafe($iX, $iY, $iBadColor)
 	EndIf
 EndFunc   ;==>IsPillarSafe
 
-; Hook helpers. Y is clamped to 35 so we never click the window title bar.
+; Keeps a hook target inside the game's playable area. Coordinates are relative to the window's outer edge: the
+; game picture spans x 8-1287 and y 31-750. A click outside it lands on the window title bar, the border, or the window
+; BEHIND the game, which steals focus from the game (the title bar flickers grey) and the hook is lost.
+Func GrappleClampToGame(ByRef $iX, ByRef $iY)
+	If $iX < 8 Then $iX = 8
+	If $iX > 1287 Then $iX = 1287
+	If $iY < 35 Then $iY = 35
+	If $iY > 750 Then $iY = 750
+EndFunc   ;==>GrappleClampToGame
+
 ; Short hook: quick 70 ms tap
 Func GrappleShortHook($iX, $iY)
-	If $iY < 35 Then $iY = 35
+	GrappleClampToGame($iX, $iY)
 	MouseMove($iX, $iY, 0)
 	MouseDown("left")
 	Sleep(70)
@@ -375,7 +404,7 @@ EndFunc   ;==>GrappleShortHook
 
 ; Normal hook: held for 380 ms
 Func GrappleNormalHook($iX, $iY)
-	If $iY < 35 Then $iY = 35
+	GrappleClampToGame($iX, $iY)
 	MouseMove($iX, $iY, 0)
 	MouseDown("left")
 	Sleep(380)

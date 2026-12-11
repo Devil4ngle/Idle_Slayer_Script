@@ -58,6 +58,7 @@ The script recognises what is happening in the game by looking at the **exact co
 
 - Windowed mode with a resolution of **1280x720**. The **Log** tab tells you if the size is wrong.
 - Language: **English**.
+- Character: always play as **Anna** with her **default skin**.
 - Keybinds: **Jump = Up arrow**, **Boost = Right arrow**.
 - Disable the **custom cursor**.
 - Disable the **dialogue for Portals**.
@@ -67,7 +68,7 @@ The script recognises what is happening in the game by looking at the **exact co
 
 ### Keep the game in the foreground
 
-Jumping, shooting and raging are sent straight to the game window, so they keep working while the game is in the background. **Everything that needs to "see" the game** (minigames, bonus stages, boss fights, claiming rewards, buying upgrades, ascending) **only works while the game is visible in the foreground.**
+Jumping, shooting and raging are sent straight to the game window, so they keep working while the game is in the background. **Everything that needs to "see" the game** (minigames, bonus stages, boss fights, claiming rewards, buying upgrades, ascending) **only works while the game is visible in the foreground.** When one of these starts, the script brings the game to the front by itself, so avoid clicking other windows while a minigame, bonus stage or boss fight is running.
 
 ### Requirements per feature
 
@@ -77,8 +78,9 @@ Jumping, shooting and raging are sent straight to the game window, so they keep 
 | Bonus Stage 2 | Ascension upgrade **Protect**, and **Hard Mode disabled** |
 | Bonus Stage 3 | Ascension upgrades **Protect** and **Board The Platforms** |
 | Chest Hunt | If you don't have the **Lockpicking 100** divinity, tick **No Lockpicking** in the *Minigames* tab |
-| Ascending Heights, Grapple Run | Anna's **default skin** |
-| Boss fights | Anna's **default skin**, a **Bat Long Bow** or a **multishot bow**, and the boss already beaten in story mode |
+| Grapple Run | In the game settings: **Aim Assist ON**, **Auto-unhook ON**, **Unhook Mode: Tap or Click** |
+| Boss fights (Victor, Knight) | A **Bat Long Bow** or a **multishot bow**, and the boss already beaten in story mode |
+| Soul Stone Guardian EX | The dark divinities **Buckshot**, **Aerial Barrage** and **Arrow Choke**, jump set to **Up arrow (primary)** and **Space (secondary)**, a **+0 bow with the Electroshot skill**, and a **ring with at least +15 attack speed** |
 
 Only Bonus Stage 2 and 3 are played. Tick **Skip Bonus Stage** if you haven't unlocked them yet.
 
@@ -89,7 +91,6 @@ Only Bonus Stage 2 and 3 are played. Tick **Skip Bonus Stage** if you haven't un
 | `Home` | Pause / resume the script |
 | `Shift + Esc` | Close the script |
 | `Ctrl + Shift + B` | Buy upgrades now |
-| `F2` | Move the game window back to the top-left corner of the screen |
 
 ## Troubleshooting
 

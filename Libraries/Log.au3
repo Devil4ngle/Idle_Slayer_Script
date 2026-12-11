@@ -1,5 +1,6 @@
 #include-once
 #include <File.au3>
+#include "Common.au3"
 #Region LogEx.au3 - #FUNCTION#
 
 ; #FUNCTION# ====================================================================================================================
@@ -10,35 +11,44 @@
 ; ===============================================================================================================================
 Func LoadLog($iLog)
 	Sleep(100)
-	Local $iBS2Section1 = 0, $iBS2Section2 = 0, $iBS2Section3 = 0, $iBS2Section4 = 0, $iBS2Failed = 0, _
+	Local $iBS2Section1 = 0, $iBS2Section2 = 0, $iBS2Section3 = 0, $iBS2Section4 = 0, $iBS2Failed = 0, $iBS2Retried = 0, _
 			$iBS2Section1SB = 0, $iBS2Section2SB = 0, $iBS2Section3SB = 0, $iBS2Section4SB = 0, $iBonusStage2 = 0, $iBonusStage2SB = 0, _
 			$iBS3Section1 = 0, $iBS3Section2 = 0, $iBS3Section3 = 0, $iBS3Section4 = 0, $iBS3Failed = 0, $iBS3FailedSB = 0, $iBS3Retried = 0, $iBS3RetriedSB = 0, _
 			$iBS3Section1SB = 0, $iBS3Section2SB = 0, $iBS3Section3SB = 0, $iBS3Section4SB = 0, $iBonusStage3 = 0, $iBonusStage3SB = 0, _
 			$iMinionsClaimed = 0, $iQuestClaimed = 0, $iSilverboxColl = 0, $iMegaHordeRage = 0, $iMegaHordeRageSoul = 0, $iChesthunt = 0, $iPerfectChestHunt = 0, _
-			$iBossFightVictorWon = 0, $iBossFightVictor = 0, $iBossFightKnightWon = 0, $iBossFightKnight = 0, $iAscendingHeights = 0, $iAscendingHeightsFailed = 0, _
-			$iBossFightSoulStone = 0, $iBossFightSoulStoneWon = 0, $iGrappleRun = 0, $iGrappleRunWon = 0
+			$iAscendingHeights = 0, $iAscendingHeightsWon = 0, $iAscendingHeightsFailed = 0, _
+			$iBossFightVictor = 0, $iBossFightVictorWon = 0, $iBossFightVictorLost = 0, _
+			$iBossFightKnight = 0, $iBossFightKnightWon = 0, $iBossFightKnightLost = 0, $iBossFightKnightSkipped = 0, _
+			$iBossFightSoulStone = 0, $iBossFightSoulStoneWon = 0, $iBossFightSoulStoneLost = 0, _
+			$iGrappleRun = 0, $iGrappleRunWon = 0, $iGrappleRunFailed = 0
 	Local $hFile = FileOpen("IdleRunnerLogs\Logs.txt", $FO_READ)
 	If $hFile <> -1 Then
 		While 1
 			Local $sLine = FileReadLine($hFile)
 			If @error = -1 Then ExitLoop
+			; Drop the "yyyy-mm-dd hh:mm:ss : " timestamp that _FileWriteLog puts in front of every message
 			$sLine = StringTrimLeft($sLine, 22)
+			; Every Soul Stone loss text starts with "Soul Stone Lost": phase 1/2, lost or timed out, and the Spanish
+			; texts written by older versions of the script
+			If StringLeft($sLine, 15) = "Soul Stone Lost" Then
+				$iBossFightSoulStoneLost += 1
+				ContinueLoop
+			EndIf
+			; The Bonus Stage texts are built from parts in BonusStage.au3, so they are matched as plain text here
 			Switch $sLine
-				Case "Silver Box Collected"
+				Case $sLogSilverBox
 					$iSilverboxColl += 1
-				Case "Minions Collect"
+				Case $sLogMinions, $sLogMinionsDailyBonus
 					$iMinionsClaimed += 1
-				Case "Minions Collect with Daily Bonus"
-					$iMinionsClaimed += 1
-				Case "Chesthunt"
+				Case $sLogChestHuntStart, "Chesthunt" ; "Chesthunt" was written by older versions
 					$iChesthunt += 1
-				Case "Perfect ChestHunt Completed"
+				Case $sLogChestHuntPerfect
 					$iPerfectChestHunt += 1
-				Case "Claiming quest"
+				Case $sLogQuest
 					$iQuestClaimed += 1
-				Case "MegaHorde Rage"
+				Case $sLogRage
 					$iMegaHordeRage += 1
-				Case "MegaHorde Rage with SoulBonus"
+				Case $sLogRageSoulBonus
 					$iMegaHordeRageSoul += 1
 				Case "BonusStage2SB Section 1 Complete"
 					$iBS2Section1SB += 1
@@ -58,6 +68,8 @@ Func LoadLog($iLog)
 					$iBS2Section4 += 1
 				Case "BonusStage2 Failed"
 					$iBS2Failed += 1
+				Case "BonusStage2 Retry", "BonusStage2SB Retry"
+					$iBS2Retried += 1
 				Case "BonusStage2"
 					$iBonusStage2 += 1
 				Case "BonusStage2SB"
@@ -90,26 +102,36 @@ Func LoadLog($iLog)
 					$iBonusStage3 += 1
 				Case "BonusStage3SB"
 					$iBonusStage3SB += 1
-				Case "Start of Ascending Heights"
+				Case $sLogAscendingStart
 					$iAscendingHeights += 1
-				Case "Ascending Height Failed"
+				Case $sLogAscendingWon
+					$iAscendingHeightsWon += 1
+				Case $sLogAscendingFailed, $sLogAscendingTimeout
 					$iAscendingHeightsFailed += 1
-				Case "Start of BossFight Victor"
+				Case $sLogVictorStart
 					$iBossFightVictor += 1
-				Case "Victor Won"
+				Case $sLogVictorWon
 					$iBossFightVictorWon += 1
-				Case "Start of BossFight Knight"
+				Case $sLogVictorLost
+					$iBossFightVictorLost += 1
+				Case $sLogKnightStart
 					$iBossFightKnight += 1
-				Case "Knight Won"
+				Case $sLogKnightWon
 					$iBossFightKnightWon += 1
-				Case "Start of BossFight SoulStone"
+				Case $sLogKnightLost
+					$iBossFightKnightLost += 1
+				Case $sLogKnightSkipped
+					$iBossFightKnightSkipped += 1
+				Case $sLogSoulStoneStart
 					$iBossFightSoulStone += 1
-				Case "SoulStone Won"
+				Case $sLogSoulStoneWon
 					$iBossFightSoulStoneWon += 1
-				Case "Start of GrappleRun"
+				Case $sLogGrappleStart
 					$iGrappleRun += 1
-				Case "GrappleRun Won"
+				Case $sLogGrappleWon
 					$iGrappleRunWon += 1
+				Case $sLogGrappleFailed, $sLogGrappleTimeout
+					$iGrappleRunFailed += 1
 			EndSwitch
 		WEnd
 		FileClose($hFile)
@@ -126,19 +148,6 @@ Func LoadLog($iLog)
 	Local $iBS3TotalFails = $iBS3Failed + $iBS3FailedSB
 	Local $iBS3TotalRetried = $iBS3Retried + $iBS3RetriedSB
 
-	; Losses are derived as (started - won), clamped at 0 so an incomplete or edited log never shows negative numbers
-	Local $iVictorLost = $iBossFightVictor - $iBossFightVictorWon
-	If $iVictorLost < 0 Then $iVictorLost = 0
-
-	Local $iKnightLost = $iBossFightKnight - $iBossFightKnightWon
-	If $iKnightLost < 0 Then $iKnightLost = 0
-
-	Local $iSoulStoneLost = $iBossFightSoulStone - $iBossFightSoulStoneWon
-	If $iSoulStoneLost < 0 Then $iSoulStoneLost = 0
-
-	Local $iGrappleRunFailed = $iGrappleRun - $iGrappleRunWon
-	If $iGrappleRunFailed < 0 Then $iGrappleRunFailed = 0
-
 	GUICtrlSetData($iLog, "")
 	CustomConsole($iLog, "Rage with only MegaHorde: " & $iMegaHordeRage - $iMegaHordeRageSoul)
 	CustomConsole($iLog, "Rage with MegaHorde and SoulBonus: " & $iMegaHordeRageSoul)
@@ -150,6 +159,7 @@ Func LoadLog($iLog)
 	CustomConsole($iLog, "---------------------BONUS-STAGE-2----------------------")
 	CustomConsole($iLog, "Total Attempts: " & $iBS2TotalAttempts)
 	CustomConsole($iLog, "Total Completes: " & $iBS2TotalCompletes)
+	CustomConsole($iLog, "Retried (Second Wind): " & $iBS2Retried)
 	CustomConsole($iLog, "Failed: " & $iBS2Failed)
 	CustomConsole($iLog, "Success: " & $iBS2SuccessPerc & "%")
 	CustomConsole($iLog, "BS2: Attempts (No Spirit Boost): " & $iBonusStage2)
@@ -183,25 +193,30 @@ Func LoadLog($iLog)
 	CustomConsole($iLog, "BS3: Section 3 Complete (Spirit Boost): " & $iBS3Section3SB)
 	CustomConsole($iLog, "BS3: Section 4 Complete (Spirit Boost): " & $iBS3Section4SB)
 	CustomConsole($iLog, "-------------------ASCENDING-HEIGHTS--------------------")
-	CustomConsole($iLog, "Ascending Heights Won : " & $iAscendingHeights - $iAscendingHeightsFailed)
-	CustomConsole($iLog, "Ascending Heights Failed : " & $iAscendingHeightsFailed)
+	ShowActivityStats($iLog, "Ascending Heights", $iAscendingHeights, $iAscendingHeightsWon, $iAscendingHeightsFailed, "Failed")
 	CustomConsole($iLog, "----------------------BOSS-FIGHTS-----------------------")
-	CustomConsole($iLog, "Victor Fights Done: " & $iBossFightVictor)
-	CustomConsole($iLog, "Victor Fights Won: " & $iBossFightVictorWon)
-	CustomConsole($iLog, "Victor Fights Lost: " & $iVictorLost)
+	ShowActivityStats($iLog, "Victor Fights", $iBossFightVictor, $iBossFightVictorWon, $iBossFightVictorLost)
 	CustomConsole($iLog, "--------------------------------------------------------")
-	CustomConsole($iLog, "Knight Fights Done: " & $iBossFightKnight)
-	CustomConsole($iLog, "Knight Fights Won: " & $iBossFightKnightWon)
-	CustomConsole($iLog, "Knight Fights Lost: " & $iKnightLost)
+	ShowActivityStats($iLog, "Knight Fights", $iBossFightKnight, $iBossFightKnightWon, $iBossFightKnightLost)
+	CustomConsole($iLog, "Knight Fights Skipped (disabled): " & $iBossFightKnightSkipped)
 	CustomConsole($iLog, "--------------------------------------------------------")
-	CustomConsole($iLog, "SoulStone Fights Done: " & $iBossFightSoulStone)
-	CustomConsole($iLog, "SoulStone Fights Won: " & $iBossFightSoulStoneWon)
-	CustomConsole($iLog, "SoulStone Fights Lost: " & $iSoulStoneLost)
+	ShowActivityStats($iLog, "SoulStone Fights", $iBossFightSoulStone, $iBossFightSoulStoneWon, $iBossFightSoulStoneLost)
 	CustomConsole($iLog, "----------------------GRAPPLE-RUN----------------------")
-	CustomConsole($iLog, "GrappleRun Done: " & $iGrappleRun)
-	CustomConsole($iLog, "GrappleRun Won: " & $iGrappleRunWon)
-	CustomConsole($iLog, "GrappleRun Failed: " & $iGrappleRunFailed, True)
+	ShowActivityStats($iLog, "GrappleRun", $iGrappleRun, $iGrappleRunWon, $iGrappleRunFailed, "Failed", True)
 EndFunc   ;==>LoadLog
+
+; Shows Done / Won / Lost / Interrupted for one activity.
+; Won and Lost are counted from their own log lines. A start with neither (the user stopped the script mid-run, or the
+; game or PC closed) is shown as Interrupted, so stopping a session doesn't count as a loss. Clamped at 0 so an
+; incomplete or edited log never shows a negative number.
+Func ShowActivityStats($iLog, $sName, $iStarted, $iWon, $iLost, $sLostWord = "Lost", $bLast = False)
+	Local $iInterrupted = $iStarted - $iWon - $iLost
+	If $iInterrupted < 0 Then $iInterrupted = 0
+	CustomConsole($iLog, $sName & " Done: " & $iStarted)
+	CustomConsole($iLog, $sName & " Won: " & $iWon)
+	CustomConsole($iLog, $sName & " " & $sLostWord & ": " & $iLost)
+	CustomConsole($iLog, $sName & " Interrupted: " & $iInterrupted, $bLast)
+EndFunc   ;==>ShowActivityStats
 
 ; #FUNCTION# ====================================================================================================================
 ; Description ...: Loads the Log with instructions
@@ -212,8 +227,8 @@ Func LoadDataLog($iLogData)
 	Sleep(100)
 	GUICtrlSetData($iLogData, "")
 
-	If WinExists("Idle Slayer") == 1 Then
-		Local $aArray = WinGetClientSize('Idle Slayer')
+	If WinExists($sGameWindow) == 1 Then
+		Local $aArray = WinGetClientSize($sGameWindow)
 		If $aArray[0] == "1280" And $aArray[1] == "720" Then
 			CustomConsole($iLogData, "Size of game is correct :" & $aArray[0] & "x" & $aArray[1] & ".")
 		Else
@@ -236,7 +251,18 @@ Func LoadDataLog($iLogData)
 	CustomConsole($iLogData, "Ascension Upgrade Protect is mandatory for Bonus Stage 2.")
 	CustomConsole($iLogData, "Ascension Upgrade Board The Platforms is mandatory for")
 	CustomConsole($iLogData, "       Bonus Stage 3.")
-	CustomConsole($iLogData, "Use Anna Default-Skin for Victor and Ascending Heights.")
+	CustomConsole($iLogData, "Use Anna Default-Skin for boss fights, Ascending")
+	CustomConsole($iLogData, "       Heights and Grapple Run.")
+	CustomConsole($iLogData, "Soul Stone Guardian EX boss fight needs:")
+	CustomConsole($iLogData, "  - Dark Divinities Buckshot, Aerial Barrage and")
+	CustomConsole($iLogData, "       Arrow Choke.")
+	CustomConsole($iLogData, "  - Controls: jump on Up arrow (primary) and")
+	CustomConsole($iLogData, "       Space (secondary).")
+	CustomConsole($iLogData, "  - A +0 bow with the Electroshot skill.")
+	CustomConsole($iLogData, "  - A ring with at least +15 attack speed.")
+	CustomConsole($iLogData, "Grapple Run needs these game settings:")
+	CustomConsole($iLogData, "  - Aim Assist ON, Auto-unhook ON,")
+	CustomConsole($iLogData, "       Unhook Mode: Tap or Click.")
 	CustomConsole($iLogData, "Run the script as Administrator in Windows 11.")
 	CustomConsole($iLogData, "Disable custom cursor in setting.")
 	CustomConsole($iLogData, "Tip: Hover over the Text-Boxes")

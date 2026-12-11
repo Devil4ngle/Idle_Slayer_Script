@@ -108,7 +108,6 @@ Func Main()
 	HotKeySet("{Home}", "Pause")
 	HotKeySet("+{Esc}", "IdleClose")
 	HotKeySet("^+b", "AutoUpgrade")
-	HotKeySet("{F2}", "FixGameWindow") ; Snap the game window back to the top-left corner
 	; Create Saving Directory
 	DirCreate("IdleRunnerLogs")
 	; Create GUI
@@ -126,14 +125,14 @@ Func Main()
 
 		If (1800000 < TimerDiff($iTimerFocusGame)) Then
 			$iTimerFocusGame = TimerInit()
-			WinActive("Idle Slayer")
-			ControlFocus("Idle Slayer", "", "")
+			WinActive($sGameWindow)
+			ControlFocus($sGameWindow, "", "")
 		EndIf
 
 		; Silver box collect
 		PixelSearch(650, 36, 650, 36, 0xCA9700)
 		If Not @error Then
-			WriteInLogs("Silver Box Collected")
+			WriteInLogs($sLogSilverBox)
 			MouseClick("left", 644, 49, 1, 0)
 		EndIf
 
@@ -141,6 +140,7 @@ Func Main()
 		PixelSearch(385, 280, 385, 280, 0x140C1C)
 		If Not @error Then
 			SyncProcess(False)
+			EnsureGameActive()
 			RageWhenHorde()
 			SyncProcess(True)
 		EndIf
@@ -149,6 +149,7 @@ Func Main()
 		PixelSearch(1130, 610, 1130, 610, 0xCBCB4C)
 		If Not @error Then
 			SyncProcess(False)
+			EnsureGameActive()
 			ClaimQuests()
 			SyncProcess(True)
 		EndIf
@@ -156,13 +157,14 @@ Func Main()
 		; Rage when Soul Bonus
 		PixelSearch(625, 143, 629, 214, 0xA86D0A)
 		If Not @error Then
-			ControlSend("Idle Slayer", "", "", "{r}")
+			ControlSend($sGameWindow, "", "", "{r}")
 		EndIf
 
 		; Collect minions
 		PixelSearch(99, 113, 99, 113, 0xFFFF7A)
 		If Not @error Then
 			SyncProcess(False)
+			EnsureGameActive()
 			CollectMinion()
 			SyncProcess(True)
 		EndIf
@@ -174,6 +176,7 @@ Func Main()
 			PixelSearch(187, 303, 187, 303, 0xF68F37)
 			If Not @error Then
 				SyncProcess(False)
+				EnsureGameActive()
 				Chesthunt($bNoLockpickingState, $bPerfectChestHuntState, $bNoReinforcedCrystalSaverState)
 				SyncProcess(True)
 			EndIf
@@ -186,31 +189,26 @@ Func Main()
 			CloseAll()
 
 			; Bonus stage
-			PixelSearch(615, 210, 635, 230, 0xFFFFFF)
-			If Not @error Then
-				PixelSearch(647, 223, 666, 250, 0x0D2030)
-				If Not @error Then
-					SyncProcess(False)
-					BonusStage($bSkipBonusStageState)
-					SyncProcess(True)
-				EndIf
+			If IsBonusStageStartScreen() Then
+				SyncProcess(False)
+				EnsureGameActive()
+				BonusStage($bSkipBonusStageState)
+				SyncProcess(True)
 			EndIf
 
 			; Ascending Heights
-			PixelSearch(671, 213, 671, 213, 0xC2F4F9)
-			If Not @error Then
-				PixelSearch(640, 240, 634, 640, 0xFFCC66)
-				If Not @error Then
-					SyncProcess(False)
-					AscendingHeights()
-					SyncProcess(True)
-				EndIf
+			If IsAscendingHeightsStartScreen() Then
+				SyncProcess(False)
+				EnsureGameActive()
+				AscendingHeights()
+				SyncProcess(True)
 			EndIf
 
 			; Grapple Run
 			PixelSearch(655, 200, 667, 205, 0xF94CFF)
 			If Not @error Then
 				SyncProcess(False)
+				EnsureGameActive()
 				; Drag the slider until the start screen is gone
 				Do
 					Slider()
@@ -230,6 +228,7 @@ Func Main()
 					PixelSearch(644, 224, 644, 224, 0xFFF38F)
 					If Not @error Then
 						SyncProcess(False)
+						EnsureGameActive()
 
 						; Identify which boss we are facing:
 						; 0 = None, 1 = Knight, 2 = Soul Stone, 3 = Victor
@@ -283,10 +282,9 @@ Func Main()
 				If (($iAutoBuyTempTimer * 60000) < TimerDiff($iTimerAutoBuy)) Then
 					$iTimerAutoBuy = TimerInit()
 					$iAutoBuyTempTimer = $iAutoBuyTimer
-					WinActivate("Idle Slayer")
-					If WinGetTitle("[ACTIVE]") == "Idle Slayer" Then
+					WinActivate($sGameWindow)
+					If WinActive($sGameWindow) Then
 						SyncProcess(False)
-						$iAutoBuyLoopAmount = 0
 						AutoUpgrade()
 						SyncProcess(True)
 					EndIf
@@ -297,8 +295,8 @@ Func Main()
 			If $bAutoAscendState Then
 				If (($iAutoAscendCheckMinutes * 60000) < TimerDiff($iTimerAutoAscend)) Then
 					$iTimerAutoAscend = TimerInit()
-					WinActivate("Idle Slayer")
-					If WinGetTitle("[ACTIVE]") == "Idle Slayer" Then
+					WinActivate($sGameWindow)
+					If WinActive($sGameWindow) Then
 						SyncProcess(False)
 						AutoAscend()
 						SyncProcess(True)
@@ -309,11 +307,12 @@ Func Main()
 	WEnd
 EndFunc   ;==>Main
 
+; Closes a leftover popup (red "Close" button). Waits only when it actually clicked, so the main loop is not blocked.
 Func CloseAll()
-	Sleep(2000)
 	PixelSearch(680, 593, 680, 593, 0xAF0000)
 	If Not @error Then
 		MouseClick("left", 780, 600, 1, 0)
+		Sleep(500)
 	EndIf
 EndFunc   ;==>CloseAll
 
@@ -338,35 +337,27 @@ Func RageWhenHorde()
 EndFunc   ;==>RageWhenHorde
 
 Func Rage()
-	WriteInLogs("MegaHorde Rage")
+	WriteInLogs($sLogRage)
 	If $bDimensionalState Then
 		BuyTempItem("0xF37C55")
 		$bDimensionalState = False
-		If Not @Compiled Then
-			GUICtrlSetImage($iCheckBoxbDimensionalState, 'Resources\CheckboxUnchecked.jpg')
-		Else
-			_Resource_SetToCtrlID($iCheckBoxbDimensionalState, 'UNCHECKED')
-		EndIf
+		SetCheckboxImage($iCheckBoxbDimensionalState, False)
 		SaveSettings()
 	EndIf
 	If $bBiDimensionalState Then
 		BuyTempItem("0x526629")
 		$bBiDimensionalState = False
-		If Not @Compiled Then
-			GUICtrlSetImage($iCheckBoxbDimensionalState, 'Resources\CheckboxUnchecked.jpg')
-		Else
-			_Resource_SetToCtrlID($iCheckBoxbBiDimensionalState, 'UNCHECKED')
-		EndIf
+		SetCheckboxImage($iCheckBoxbBiDimensionalState, False)
 		SaveSettings()
 	EndIf
-	ControlFocus("Idle Slayer", "", "")
-	ControlSend("Idle Slayer", "", "", "{r}")
+	ControlFocus($sGameWindow, "", "")
+	ControlSend($sGameWindow, "", "", "{r}")
 EndFunc   ;==>Rage
 
 Func CheckForSoulBonus()
 	PixelSearch(625, 143, 629, 214, 0xA86D0A)
 	If Not @error Then
-		WriteInLogs("MegaHorde Rage with SoulBonus")
+		WriteInLogs($sLogRageSoulBonus)
 		Return True
 	EndIf
 	Return False
@@ -459,7 +450,7 @@ Func CollectMinion()
 		;Claim Daily Bonus
 		MouseClick("left", 320, 180, 5, 0)
 		Sleep(200)
-		WriteInLogs("Minions Collect with Daily Bonus")
+		WriteInLogs($sLogMinionsDailyBonus)
 	Else
 		;Click Claim All
 		MouseClick("left", 318, 182, 5, 0)
@@ -467,7 +458,7 @@ Func CollectMinion()
 		;Click Send All
 		MouseClick("left", 318, 182, 5, 0)
 		Sleep(200)
-		WriteInLogs("Minions Collect")
+		WriteInLogs($sLogMinions)
 	EndIf
 
 	;Click Exit
@@ -494,6 +485,7 @@ Func CirclePortals()
 	PixelSearch(1154, 144, 1210, 155, 0xFFFFFF, 9)
 	If @error Then
 		SyncProcess(False)
+		EnsureGameActive()
 		;Click portal button
 		MouseClick("left", 1180, 150, 1, 0)
 		Sleep(300)
@@ -585,7 +577,15 @@ Func AutoUpgrade()
 	; check with corner if it is open
 	PixelSearch(807, 140, 807, 155, 0xFFFFFF)
 	If Not @error Then
-		BuyUpgrade()
+		; Alternate between upgrades and equipment (buying one can make the other affordable).
+		; Stop as soon as no upgrade was bought, or after 6 equipment rounds.
+		Local $iRound = 0
+		While BuyUpgrade() And $iRound < 6
+			$iRound += 1
+			BuyEquipment()
+		WEnd
+		; Close the shop
+		MouseClick("left", 1222, 677, 1, 0)
 	EndIf
 EndFunc   ;==>AutoUpgrade
 
@@ -625,9 +625,9 @@ Func BuyEquipment()
 			MouseClick("left", $aLocation[0], $aLocation[1], 5, 0)
 		EndIf
 	WEnd
-	BuyUpgrade()
 EndFunc   ;==>BuyEquipment
 
+; Buys every affordable upgrade (skipping the Random Box Magnets). Returns True if anything was bought.
 Func BuyUpgrade()
 	; Navigate to upgrade and scroll up
 	MouseClick("left", 927, 683, 1, 0)
@@ -665,16 +665,11 @@ Func BuyUpgrade()
 		MouseClick("left", 1180, $iY, 1, 0)
 		Sleep(50)
 	WEnd
-	If $bSomethingBought And $iAutoBuyLoopAmount < 6 Then
-		$iAutoBuyLoopAmount += 1
-		BuyEquipment()
-	Else
-		MouseClick("left", 1222, 677, 1, 0)
-	EndIf
+	Return $bSomethingBought
 EndFunc   ;==>BuyUpgrade
 
 Func ClaimQuests()
-	WriteInLogs("Claiming quest")
+	WriteInLogs($sLogQuest)
 	;Close Shop window if open
 	MouseClick("left", 1244, 712, 1, 0)
 	Sleep(150)
@@ -790,49 +785,9 @@ Func ShootAndBoost()
 
 		Sleep($iJumpSliderValue)
 		If WinGetTitle("[ACTIVE]") <> "Idle Runner" Then
-			ControlFocus("Idle Slayer", "", "")
+			ControlFocus($sGameWindow, "", "")
 		EndIf
-		ControlFocus("Idle Slayer", "", "")
-		ControlSend("Idle Slayer", "", "", "{Up}{Right}")
+		ControlFocus($sGameWindow, "", "")
+		ControlSend($sGameWindow, "", "", "{Up}{Right}")
 	WEnd
 EndFunc   ;==>ShootAndBoost
-
-; #FUNCTION# ====================================================================================================================
-; Description ...: Moves the game window back to the top-left corner of the screen (hotkey F2) and gives the title bar
-;                  a tiny drag so Windows redraws the window borders (removes the leftover black frame).
-; ===============================================================================================================================
-Func FixGameWindow()
-	Local $hWnd = WinGetHandle("Idle Slayer")
-	If $hWnd Then
-		; 1. Move the window to (-7, 0) so the client area lines up with the screen origin
-		;    0x0021 = SWP_NOSIZE | SWP_FRAMECHANGED
-		DllCall("user32.dll", "bool", "SetWindowPos", "hwnd", $hWnd, "hwnd", 0, "int", -7, "int", 0, "int", 0, "int", 0, "uint", 0x0021)
-		Sleep(100)
-
-		; 2. Remember where the user's cursor is so it can be put back afterwards
-		Local $aMousePos = MouseGetPos()
-
-		; 3. Switch to absolute screen coordinates (1 = Screen)
-		Local $iOldCoordMode = Opt("MouseCoordMode", 1)
-
-		; 4. Grab the middle of the title bar (x = 300 stays clear of the minimize/close buttons)
-		MouseMove(300, 15, 0)
-		MouseDown("left")
-		Sleep(80) ; Give Windows time to register the grab
-
-		; Drag straight down 8 px to force the borders to redraw
-		MouseMove(300, 23, 10)
-		Sleep(80) ; Give the GPU time to clear the black frame
-
-		; Drag straight back up to the top of the screen
-		MouseMove(300, 15, 10)
-		Sleep(80)
-
-		; Release. The window stays at x = 0 because the cursor never moved sideways
-		MouseUp("left")
-
-		; 5. Restore the cursor position and coordinate mode
-		MouseMove($aMousePos[0], $aMousePos[1], 0)
-		Opt("MouseCoordMode", $iOldCoordMode)
-	EndIf
-EndFunc   ;==>FixGameWindow

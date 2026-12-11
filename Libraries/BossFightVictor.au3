@@ -3,15 +3,15 @@
 
 Func BossFightVictor()
 	; The start slider is now dragged in Main() before the boss is identified
-	WriteInLogs("Start of BossFight Victor")
+	WriteInLogs($sLogVictorStart)
 	BossBattleVictor()
 EndFunc   ;==>BossFightVictor
 
 Func BossBattleVictor()
-	ControlFocus("Idle Slayer", "", "")
+	ControlFocus($sGameWindow, "", "")
 	AdlibRegister("Shoot", 50)
 	Sleep(5000)
-	Global $bFirstStage = True
+	Local $bFirstStage = True
 	Local $aPos, $iTimer = 2000, $hTime = TimerInit(), $hTimeEndBoss = TimerInit()
 	While 1
 		If $bFirstStage == False Then
@@ -24,7 +24,7 @@ Func BossBattleVictor()
 		$aPos = PixelSearch(919, 292, 919, 452, 0xFFFFFF)
 		If Not @error Then
 			AdlibUnRegister("Shoot")
-			NormalAttackVictor($aPos)
+			NormalAttackVictor($aPos, $bFirstStage)
 		EndIf
 
 		If $iTimer < TimerDiff($hTime) Then
@@ -34,7 +34,7 @@ Func BossBattleVictor()
 				AdlibUnRegister("Shoot")
 				Sleep(500)
 				MouseClick('left', 615, 563)
-				WriteInLogs("Victor Won")
+				WriteInLogs($sLogVictorWon)
 				ExitLoop 1
 			EndIf
 			If $bFirstStage == True Then
@@ -51,12 +51,12 @@ Func BossBattleVictor()
 					Until @error
 					Sleep(4000)
 					AdlibUnRegister("Shoot")
-					ControlFocus("Idle Slayer", "", "")
+					ControlFocus($sGameWindow, "", "")
 				EndIf
 			EndIf
 			If 200000 < TimerDiff($hTimeEndBoss) Then
 				AdlibUnRegister("Shoot")
-				WriteInLogs("Victor Lost")
+				WriteInLogs($sLogVictorLost)
 				ExitLoop 1
 			EndIf
 
@@ -65,39 +65,39 @@ Func BossBattleVictor()
 	WEnd
 EndFunc   ;==>BossBattleVictor
 
-Func NormalAttackVictor($aPos)
+Func NormalAttackVictor($aPos, $bFirstStage)
 	Local $bUpper = True
 	If $aPos[1] > 370 Then
 		$bUpper = False
 	EndIf
 	If $bUpper Then
-		UpperAttackVictor()
+		UpperAttackVictor($bFirstStage)
 	Else
-		DownAttackVictor()
+		DownAttackVictor($bFirstStage)
 	EndIf
 EndFunc   ;==>NormalAttackVictor
 
 Func FlameAttackVictor()
 	Sleep(350)
 	;ConsoleWrite(' Flame ')
-	ControlSend("Idle Slayer", "", "", "{Up down}")
+	ControlSend($sGameWindow, "", "", "{Up down}")
 	Sleep(100)
-	ControlSend("Idle Slayer", "", "", "{Up up}")
+	ControlSend($sGameWindow, "", "", "{Up up}")
 	For $i = 0 To 17 Step +1
 		Sleep(10)
 		Send("{Up}")
 	Next
 EndFunc   ;==>FlameAttackVictor
 
-Func DownAttackVictor()
+Func DownAttackVictor($bFirstStage)
 	;ConsoleWrite(' DownAttack ')
 	Sleep(200)
 	If $bFirstStage Then
 		AdlibRegister("Shoot", 50)
 	Else
-		ControlSend("Idle Slayer", "", "", "{Up down}")
+		ControlSend($sGameWindow, "", "", "{Up down}")
 		Sleep(100)
-		ControlSend("Idle Slayer", "", "", "{Up up}")
+		ControlSend($sGameWindow, "", "", "{Up up}")
 		For $i = 0 To 17 Step +1
 			Sleep(10)
 			Send("{Up}")
@@ -105,7 +105,7 @@ Func DownAttackVictor()
 	EndIf
 EndFunc   ;==>DownAttackVictor
 
-Func UpperAttackVictor()
+Func UpperAttackVictor($bFirstStage)
 	;ConsoleWrite(' UpperAttack ')
 	Sleep(730)
 	If $bFirstStage Then

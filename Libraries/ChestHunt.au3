@@ -5,7 +5,7 @@ Enum $eRewardChest = 0, $eMimicChest = 1, $e2xChest = 2, $eChestHuntEnd = 3, $eL
 Enum $eStateNoMimic = 0, $eStateOneMimic = 1, $eStateTwoMimics = 2, $eStateOpenLifeSaver = 3, $eStateNormal = 4
 
 Func Chesthunt($bNoLockpickingState, $bPerfectChestHuntState, $bNoReinforcedCrystalSaverState)
-	WriteInLogs("Chesthunt Started")
+	WriteInLogs($sLogChestHuntStart)
 	If $bNoLockpickingState Then
 		Sleep(4000)
 	Else
@@ -59,7 +59,7 @@ Func Chesthunt($bNoLockpickingState, $bPerfectChestHuntState, $bNoReinforcedCrys
 		EndIf
 	WEnd
 
-	If $bPerfectChest Then WriteInLogs("Perfect ChestHunt Completed")
+	If $bPerfectChest Then WriteInLogs($sLogChestHuntPerfect)
 	MouseClick("left", 643, 693, 1, 0)
 EndFunc   ;==>Chesthunt
 
