@@ -627,7 +627,7 @@ Func BuyEquipment()
 	WEnd
 EndFunc   ;==>BuyEquipment
 
-; Buys every affordable upgrade (skipping the Random Box Magnets). Returns True if anything was bought.
+; Buys every affordable upgrade except the two Random Box Vertical Magnets. Returns True if anything was bought.
 Func BuyUpgrade()
 	; Navigate to upgrade and scroll up
 	MouseClick("left", 927, 683, 1, 0)
@@ -643,12 +643,12 @@ Func BuyUpgrade()
 	Local $bSomethingBought = False
 	Local $iY = 170
 	While 1
-		; Check if RandomBox Magnet is next upgrade
+		; Skip the Random Box Vertical Magnet (orange box icon)
 		PixelSearch(882, $iY, 909, $iY + 72, 0xF4B41B)
 		If Not @error Then
 			$iY += 96
 		EndIf
-		; Check if RandomBox Magnet is next upgrade
+		; Skip the Special Random Box Vertical Magnet (purple box icon)
 		PixelSearch(882, $iY, 909, $iY + 72, 0xE478FF)
 		If Not @error Then
 			$iY += 96

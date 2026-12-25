@@ -93,20 +93,22 @@ Func GrappleRun()
 		ControlSend($sGameWindow, "", "", "{Right}")
 		Sleep(10)
 
-		; Defeat
-		PixelSearch(710, 100, 714, 102, 0xFFFFFE, 5)
-		If Not @error Then
-			ControlSend($sGameWindow, "", "", "{Right up}")
-			WriteInLogs($sLogGrappleFailed)
-			Return False
-		EndIf
-
-		; Victory (white text at the top of the screen; position changed in a game update, found by Tsew)
-		PixelSearch(739, 73, 746, 89, 0xFFFFFF, 5)
+		; Victory: white pixel at the bottom edge, which only appears when the run is won (found by Tsew).
+		; The white text at the top also shows on a lost run, so it counted losses as wins. Checked before the
+		; defeat text so a won run is never logged as a loss.
+		PixelSearch(1100, 630, 1200, 660, 0xFFFFFF)
 		If Not @error Then
 			ControlSend($sGameWindow, "", "", "{Right up}")
 			WriteInLogs($sLogGrappleWon)
 			Return True
+		EndIf
+
+		; Defeat: white text at the top of the screen (found by Tsew)
+		PixelSearch(730, 73, 737, 88, 0xFFFEFF, 5)
+		If Not @error Then
+			ControlSend($sGameWindow, "", "", "{Right up}")
+			WriteInLogs($sLogGrappleFailed)
+			Return False
 		EndIf
 
 		; Locate Anna (two shades of her red outfit). Starts at x = 8: x 0-7 is the invisible window border, which shows
@@ -392,9 +394,16 @@ Func GrappleClampToGame(ByRef $iX, ByRef $iY)
 	If $iY > 750 Then $iY = 750
 EndFunc   ;==>GrappleClampToGame
 
-; Short hook: quick 70 ms tap
+; Returns True if the point is on the minigame's exit (X) button in the top-left corner (area found by Tsew).
+; A hook fired there quits the minigame, which then gets stuck.
+Func GrappleIsOnExitButton($iX, $iY)
+	Return $iX <= 110 And $iY >= 60 And $iY <= 120
+EndFunc   ;==>GrappleIsOnExitButton
+
+; Short hook: quick 70 ms tap. Skipped if it would hit the exit button.
 Func GrappleShortHook($iX, $iY)
 	GrappleClampToGame($iX, $iY)
+	If GrappleIsOnExitButton($iX, $iY) Then Return
 	MouseMove($iX, $iY, 0)
 	MouseDown("left")
 	Sleep(70)
@@ -402,9 +411,10 @@ Func GrappleShortHook($iX, $iY)
 	Sleep(150)
 EndFunc   ;==>GrappleShortHook
 
-; Normal hook: held for 380 ms
+; Normal hook: held for 380 ms. Skipped if it would hit the exit button.
 Func GrappleNormalHook($iX, $iY)
 	GrappleClampToGame($iX, $iY)
+	If GrappleIsOnExitButton($iX, $iY) Then Return
 	MouseMove($iX, $iY, 0)
 	MouseDown("left")
 	Sleep(380)

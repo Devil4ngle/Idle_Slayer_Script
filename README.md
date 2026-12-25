@@ -13,7 +13,7 @@ Idle Runner plays [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_
 - Plays the minigames: Chest Hunt (with an optional "Perfect Chest Hunt" strategy), Ascending Heights and Grapple Run
 - Fights the bosses: Victor, Knight and Soul Stone Guardian EX
 - Cycles portals
-- Buys upgrades automatically every few minutes (never Vertical Magnet or Electric Worms)
+- Buys upgrades automatically every few minutes (never the Random Box Vertical Magnets)
 - Ascends automatically when the game marks Ascend as **Recommended** (checked every 10 minutes)
 - Shows statistics for everything it did in the **Log** tab
 
@@ -64,7 +64,7 @@ The script recognises what is happening in the game by looking at the **exact co
 - Disable the **dialogue for Portals**.
 - Enable **rounded bulk**.
 - Enable **hide locked quest rewards**.
-- Do **not** buy the **Vertical Magnet**.
+- Do **not** buy the **Random Box Vertical Magnet** or the **Special Random Box Vertical Magnet**.
 
 ### Keep the game in the foreground
 

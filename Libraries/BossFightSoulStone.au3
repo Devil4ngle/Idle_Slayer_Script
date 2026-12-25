@@ -34,16 +34,20 @@ Func BossBattleSoulStone()
 
 	While 1
 		; --- Up-arrow spam: hold for 55 ms (jump height), release for 10 ms, repeat ---
+		; Space is also released and pressed again on every Up press and release: each fresh Space press fires an
+		; extra arrow, so phase 1 ends about 10 seconds sooner than with Space only held down (found by Tsew).
 		If Not $bKeyPressed And TimerDiff($hKeyTimer) >= 10 Then
 			; Key has been released for 10 ms: press it
 			ControlSend($sGameWindow, "", "", "{Up down}")
 			$bKeyPressed = True
 			$hKeyTimer = TimerInit() ; Start timing the hold
+			SoulStoneTapSpace()
 		ElseIf $bKeyPressed And TimerDiff($hKeyTimer) >= 55 Then
 			; Key has been held for 55 ms: release it
 			ControlSend($sGameWindow, "", "", "{Up up}")
 			$bKeyPressed = False
 			$hKeyTimer = TimerInit() ; Start timing the release
+			SoulStoneTapSpace()
 		EndIf
 
 		; --- Black banner at the top = phase 2 is starting ---
@@ -245,3 +249,9 @@ Func SoulStoneJump($iHoldMs)
 	Sleep($iHoldMs)
 	ControlSend($sGameWindow, "", "", "{Up up}")
 EndFunc   ;==>SoulStoneJump
+
+; Releases Space and presses it again, which fires an extra arrow (Space stays held down afterwards)
+Func SoulStoneTapSpace()
+	ControlSend($sGameWindow, "", "", "{SPACE up}")
+	ControlSend($sGameWindow, "", "", "{SPACE down}")
+EndFunc   ;==>SoulStoneTapSpace

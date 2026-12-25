@@ -29,7 +29,7 @@ Global $bAutoBuyUpgradeState = False, _
 		$bPerfectChestHuntState = False, _
 		$bTogglePause = False
 
-Global $sVersion = "3.6.0"
+Global $sVersion = "3.6.1"
 Global $iJumpSliderValue = 150, _
 		$iCirclePortalsCount = 7, _
 		$iAutoBuyTimer = 10, _
@@ -176,7 +176,7 @@ Func CreateGeneralSheet($hGUIForm, $iTabControl)
 	GUICtrlSetOnEvent(-1, "EventGlobalCheckBox")
 	Local $iAutoUpgrade = GUICtrlCreatePicCustom('Resources\AutoBuyUpgrades.jpg', 400, 45, 165, 16, $SS_BITMAP + $SS_NOTIFY)
 	_Resource_SetToCtrlID($iAutoUpgrade, 'AUTOUPGRADES')
-	GUICtrlSetTip(-1, "Buys upgrades except Vertical Magnet and Electric Worms. It will start after 10 sec you actived it and after the set number is in minutes")
+	GUICtrlSetTip(-1, "Buys upgrades except the Random Box Vertical Magnet and the Special Random Box Vertical Magnet. It will start after 10 sec you actived it and after the set number is in minutes")
 	Global $iAutoBuyNumber = GUICtrlCreateInput($iAutoBuyTimer, 575, 45, 50, 20, $ES_NUMBER)
 	GUICtrlSetOnEvent(-1, "EventAutoBuyTimer")
 	GUICtrlSetTip(-1, "Buys Upgrades after a certain amount of time. The number is in minutes")
